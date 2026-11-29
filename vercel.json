@@ -1,19 +1,5 @@
 {
   "crons": [
-    {
-      "path": "/api/acres?cron=1",
-      "schedule": "*/5 * * * *"
-    }
-  ],
-  "headers": [
-    {
-      "source": "/clips/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=2592000, immutable"
-        }
-      ]
-    }
+    { "path": "/api/acres?cron=1", "schedule": "*/5 * * * *" }
   ]
 }
