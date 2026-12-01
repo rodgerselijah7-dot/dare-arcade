@@ -569,7 +569,7 @@ html.xmas.xm-night .gate{background:radial-gradient(120% 70% at 50% 80%,#2a5a78 
 /* by day: firmer shadows so white and gold lettering read against bright snow and sky */
 html.xmas:not(.xm-night) .g-top,html.xmas:not(.xm-night) .g-pre{text-shadow:0 1px 3px rgba(6,30,70,.75),0 0 14px rgba(6,30,70,.55)}
 html.xmas:not(.xm-night) .g-sub{text-shadow:0 1px 3px rgba(6,30,70,.9),0 0 16px rgba(6,30,70,.75)}
-html.xmas:not(.xm-night) .g-hint{text-shadow:0 1px 3px rgba(6,30,70,.95),0 0 12px rgba(6,30,70,.7)}
+html.xmas:not(.xm-night) .g-hint{color:#c8141f;text-shadow:0 0 2px #fff,0 0 8px rgba(255,255,255,.95),0 0 18px rgba(255,255,255,.8)}
 html.xmas:not(.xm-night) .tg-ed{text-shadow:0 1px 3px rgba(6,30,70,.9),0 0 12px rgba(6,30,70,.6)}
 html.xmas:not(.xm-night) .g-foot{color:#173a62;text-shadow:0 1px 0 rgba(255,255,255,.6)}
 html.xmas:not(.xm-night) .g-foot::before,html.xmas:not(.xm-night) .g-foot::after{background:linear-gradient(90deg,transparent,#173a62)}
@@ -973,7 +973,7 @@ html.standalone .fs-link,html.standalone .tip{display:none}
       [...t].forEach((ch,i)=>{const l=document.createElement('span');l.className='ch';l.setAttribute('aria-hidden','true');l.textContent=ch;l.style.setProperty('--i',i+wi*4);w.appendChild(l)})});
     const add=src=>{const sc=document.createElement('script');sc.src=src;document.body.appendChild(sc)};
     if(HW){add('/halloween.js?v=11');add('/halloween-spider.js?v=2');}
-    if(TG)add(html.classList.contains('xmas')?'/christmas.js?v=3':html.classList.contains('bf')?'/blackfriday.js?v=1':/[?&]scene=table\b/.test(location.search)?'/thanksgiving-table.js?v=2':'/thanksgiving.js?v=8');}
+    if(TG)add(html.classList.contains('xmas')?'/christmas.js?v=7':html.classList.contains('bf')?'/blackfriday.js?v=1':/[?&]scene=table\b/.test(location.search)?'/thanksgiving-table.js?v=2':'/thanksgiving.js?v=8');}
   // Enter gate
   const gate=document.getElementById('gate'),btn=document.getElementById('enterBtn');
 
