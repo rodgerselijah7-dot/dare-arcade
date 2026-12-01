@@ -212,7 +212,23 @@ mc:[
 {"c": "New Era", "q": "BLACKPINK's Lisa released which solo EP on October 23, 2026?", "a": "Press Play", "w": ["Alter Ego", "Lalisa", "Deadline"], "n": "\"SaWaDiKa\" came out first, back in September.", "e": "n", "d": 2, "g": "pop", "id": "ne20261012"},
 {"c": "New Era", "q": "NAO opened her seasonal \"A Soulful Suite\" series in October 2026 with which album?", "a": "Autumn", "w": ["Summer", "Winter", "Spring"], "n": "It's the first entry in the series. \"Eugene\" and \"Save the World\" came out ahead of it.", "e": "n", "d": 1, "g": "neo", "id": "ne20261013"},
 {"c": "New Era", "q": "Joyce Wrice followed her 2021 debut Overgrown with which October 2026 album?", "a": "Machiko", "w": ["Stay Around", "Motive", "Iris"], "n": "JID guests on \"Catch Me If You Can.\"", "e": "n", "d": 2, "g": "neo", "id": "ne20261014"},
-{"c": "DFW", "q": "Fort Worth's Leon Bridges made his 2026 album Happiness Anytime with members of which British band?", "a": "Jungle", "w": ["Sault", "Glass Animals", "Rudimental"], "n": "J Lloyd and Lydia Kitto of Jungle produced it. It came out September 25.", "e": "n", "d": 2, "g": "neo", "id": "ne20261015"}
+{"c": "DFW", "q": "Fort Worth's Leon Bridges made his 2026 album Happiness Anytime with members of which British band?", "a": "Jungle", "w": ["Sault", "Glass Animals", "Rudimental"], "n": "J Lloyd and Lydia Kitto of Jungle produced it. It came out September 25.", "e": "n", "d": 2, "g": "neo", "id": "ne20261015"},
+{"c": "Texas", "q": "Houston's Don Toliver is up for Best New Artist and Best Rap Album at the 2027 Grammys. Which album earned the rap nod?", "a": "OCTANE", "w": ["Hardstone Psycho", "Life of a Don", "Heaven or Hell"], "n": "OCTANE was his first No. 1 album on the Billboard 200.", "e": "n", "d": 2, "g": "hh", "id": "ne20261101"},
+{"c": "Awards", "q": "Busta Rhymes is nominated for Best Rap Album with DILLAGENCE II, built on beats from which producer?", "a": "J Dilla", "w": ["Pete Rock", "DJ Premier", "Madlib"], "n": "Rapsody, Wale, Cardi B, Don Toliver and Ye are also in the category.", "e": "n", "d": 2, "g": "hh", "id": "ne20261102"},
+{"c": "Awards", "q": "Which Cardi B album is nominated for Best Rap Album at the 2027 Grammys?", "a": "AM I THE DRAMA?", "w": ["Invasion of Privacy", "Money Moves", "Up Next"], "n": "Nominations were announced November 16, 2026.", "e": "n", "d": 1, "g": "hh", "id": "ne20261103"},
+{"c": "New Era", "q": "Lil Baby's November 2026 album is called what?", "a": "FRESH", "w": ["WHAM", "It's Only Me", "My Turn"], "n": "It came out November 6, 2026.", "e": "n", "d": 1, "g": "hh", "id": "ne20261104"},
+{"c": "DFW", "q": "Fort Worth's Kirk Franklin teamed with which rapper on \"This Time\" from his 2026 album I Am What I Am?", "a": "GloRilla", "w": ["Megan Thee Stallion", "Latto", "Sexyy Red"], "n": "I Am What I Am, a double album of studio and live sets, came out October 30, 2026.", "e": "n", "d": 2, "g": "hh", "id": "ne20261105"},
+{"c": "Awards", "q": "Tyla won R&B/Soul Song of the Year at the 2026 Soul Train Awards with which song?", "a": "Chanel", "w": ["Water", "Push 2 Start", "Jump"], "n": "Fans voted for the winner on BET's website.", "e": "n", "d": 1, "g": "rnb", "id": "ne20261106"},
+{"c": "Awards", "q": "Who received the first RNB X International Artist Award, voted by fans on Spotify, at the 2026 Soul Train Awards?", "a": "PARTYNEXTDOOR", "w": ["Drake", "The Weeknd", "Daniel Caesar"], "n": "Chance the Rapper announced the win.", "e": "n", "d": 2, "g": "rnb", "id": "ne20261107"},
+{"c": "Awards", "q": "BET announced a new humanitarian award at the 2026 Soul Train Awards named after which legend?", "a": "Chaka Khan", "w": ["Patti LaBelle", "Gladys Knight", "Aretha Franklin"], "n": "Chaka Khan also took the Classic Soul Honor and closed the show with \"I'm Every Woman.\"", "e": "n", "d": 1, "g": "rnb", "id": "ne20261108"},
+{"c": "Awards", "q": "The Soul Train Awards returned in November 2026 with their first show in which city?", "a": "Chicago", "w": ["Atlanta", "Las Vegas", "New Orleans"], "n": "Anthony Anderson hosted. It was the show's first TV return since 2023.", "e": "n", "d": 2, "g": "rnb", "id": "ne20261109"},
+{"c": "Awards", "q": "Who leads the 2027 Grammy nominations with 11?", "a": "Raye", "w": ["Rosalía", "Olivia Rodrigo", "Taylor Swift"], "n": "Rosalía is next with nine.", "e": "n", "d": 1, "g": "pop", "id": "ne20261110"},
+{"c": "Awards", "q": "Which Raye song is up for Record of the Year at the 2027 Grammys?", "a": "Where Is My Husband!", "w": ["Escapism.", "Prada", "Black Mascara."], "n": "Her album THIS MUSIC MAY CONTAIN HOPE. is up for Album of the Year.", "e": "n", "d": 2, "g": "pop", "id": "ne20261111"},
+{"c": "Awards", "q": "Which TV network airs the 2027 Grammys?", "a": "ABC", "w": ["CBS", "NBC", "Fox"], "n": "The show is February 7, 2027 at Crypto.com Arena in Los Angeles, also streaming on Disney+ and Hulu.", "e": "n", "d": 2, "g": "pop", "id": "ne20261112"},
+{"c": "Awards", "q": "Which Olivia Rodrigo album is nominated for Album of the Year at the 2027 Grammys?", "a": "you seem pretty sad for a girl so in love", "w": ["SOUR", "GUTS", "Petal"], "n": "It spent five weeks at No. 1 on the Billboard 200 in 2026.", "e": "n", "d": 1, "g": "pop", "id": "ne20261113"},
+{"c": "New Era", "q": "In late November 2026, which video game's soundtrack became the first game album to hit No. 1 on the Billboard 200?", "a": "Grand Theft Auto VI", "w": ["Fortnite", "Call of Duty", "Madden NFL"], "n": "It opened with 165,000 units.", "e": "n", "d": 1, "g": "pop", "id": "ne20261114"},
+{"c": "Awards", "q": "Jill Scott is up for Best R&B Album at the 2027 Grammys with which album?", "a": "To Whom This May Concern", "w": ["Beautifully Human", "The Light of the Sun", "Woman"], "n": "It came out February 13, 2026, her sixth studio album.", "e": "n", "d": 1, "g": "neo", "id": "ne20261115"},
+{"c": "Awards", "q": "Which singer received the Soul Personified Honor at the 2026 Soul Train Awards?", "a": "Durand Bernarr", "w": ["Leon Thomas", "Lucky Daye", "Thundercat"], "n": "British-Sudanese singer Elmiene took the New Soul Honor.", "e": "n", "d": 2, "g": "neo", "id": "ne20261116"}
 ],
 rel:[
 {"t": "Rapper's Delight", "a": "The Sugarhill Gang", "y": 1979, "d": 1, "k": "single", "id": "yb766a89", "g": "hh"},
@@ -356,7 +372,12 @@ rel:[
 {"t": "ALOUD!", "a": "Lucky Daye", "y": 2026, "d": 3, "k": "album", "id": "yne2026106", "g": "rnb"},
 {"t": "She's the Best", "a": "Troye Sivan", "y": 2026, "d": 2, "k": "album", "id": "yne2026107", "g": "pop"},
 {"t": "Autumn", "a": "NAO", "y": 2026, "d": 3, "k": "album", "id": "yne2026108", "g": "neo"},
-{"t": "Happiness Anytime", "a": "Leon Bridges", "y": 2026, "d": 2, "k": "album", "id": "yne2026109", "g": "neo"}
+{"t": "Happiness Anytime", "a": "Leon Bridges", "y": 2026, "d": 2, "k": "album", "id": "yne2026109", "g": "neo"},
+{"t": "OCTANE", "a": "Don Toliver", "y": 2026, "d": 2, "k": "album", "id": "yne2026111", "g": "hh"},
+{"t": "FRESH", "a": "Lil Baby", "y": 2026, "d": 2, "k": "album", "id": "yne2026112", "g": "hh"},
+{"t": "DILLAGENCE II", "a": "Busta Rhymes and J Dilla", "y": 2026, "d": 3, "k": "album", "id": "yne2026113", "g": "hh"},
+{"t": "I Am What I Am", "a": "Kirk Franklin", "y": 2026, "d": 3, "k": "album", "id": "yne2026114", "g": "hh"},
+{"t": "To Whom This May Concern", "a": "Jill Scott", "y": 2026, "d": 2, "k": "album", "id": "yne2026115", "g": "neo"}
 ],
 ori:[
 {"a": "Nas", "c": "Queens", "d": 1, "e": "c", "id": "ob05c017", "g": "hh"},
@@ -461,6 +482,7 @@ ori:[
 {"a": "Chappell Roan", "c": "Willard", "d": 3, "e": "n", "id": "o900ab8e", "g": "pop"},
 {"a": "Olivia Rodrigo", "c": "Temecula", "d": 3, "e": "n", "id": "o8358aaf", "g": "pop"},
 {"a": "Dua Lipa", "c": "London", "d": 2, "e": "c", "id": "o2444914", "g": "pop"},
-{"a": "Harry Styles", "c": "Holmes Chapel", "d": 3, "e": "c", "id": "o45ebbb1", "g": "pop"}
+{"a": "Harry Styles", "c": "Holmes Chapel", "d": 3, "e": "c", "id": "o45ebbb1", "g": "pop"},
+{"a": "Don Toliver", "c": "Houston", "d": 2, "e": "n", "id": "one2026111", "g": "hh"}
 ]
 };
