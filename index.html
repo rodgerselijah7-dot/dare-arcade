@@ -43,7 +43,10 @@ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)docume
   if(/[?&]season=christmas\b/.test(q)){season='christmas';var xq=+(q.match(/[?&]xday=(\d+)/)||[])[1];if(xq)day=xq;else if(mo!==12||day>26)day=12}
   if(/[?&]season=off\b/.test(q))season='';
   // Christmas is built on the Thanksgiving enter page too, with its own look and scene
-  if(season==='christmas'){d.classList.add('thanksgiving','xmas');d.dataset.xmasDay=day}
+  if(season==='christmas'){d.classList.add('thanksgiving','xmas');d.dataset.xmasDay=day;
+    // after dark (the visitor's own clock) Christmas is a night scene; by day it's sunny snow
+    var xt=(q.match(/[?&]tod=(\w+)/)||[])[1],xh=parseFloat((q.match(/[?&]hour=([\d.]+)/)||[])[1]),xd=new Date(),xhh=isFinite(xh)?xh%24:xd.getHours()+xd.getMinutes()/60;
+    if(xt?xt==='night':(xhh>=17.75||xhh<7.5))d.classList.add('xm-night')}
   // Black Friday is built on the Thanksgiving enter page (same effects), with its own look and scene
   if(season==='blackfriday'){d.classList.add('thanksgiving','bf');d.dataset.bfDay=after;if(after===4)d.classList.add('bf-cyber')}
   if(season==='halloween'){d.classList.add('halloween');d.dataset.hwLeft=Math.max(0,31-(day||31))}
@@ -559,8 +562,18 @@ html.bf.gated .hs h2{color:#fff8e6}
 
 /* ===== Christmas (built on the Thanksgiving enter page): snowy night, icy white and candy red, gold trim ===== */
 html.xmas{--xm-gold:#F4CB62;--xm-red:#E0202E;--xm-snow:#EEF5FF}
-html.xmas.gated{background:#04102a}
-html.xmas .gate{background:radial-gradient(120% 70% at 50% 80%,#2a5a78 0%,#123a5c 30%,#081a3a 62%,#020616 100%)}
+html.xmas.gated{background:#3f8bd2}
+html.xmas.xm-night.gated{background:#04102a}
+html.xmas .gate{background:radial-gradient(120% 70% at 50% 80%,#f3ecdf 0%,#9fcbee 30%,#3f8bd2 62%,#1a5fae 100%)}
+html.xmas.xm-night .gate{background:radial-gradient(120% 70% at 50% 80%,#2a5a78 0%,#123a5c 30%,#081a3a 62%,#020616 100%)}
+/* by day: firmer shadows so white and gold lettering read against bright snow and sky */
+html.xmas:not(.xm-night) .g-top,html.xmas:not(.xm-night) .g-pre{text-shadow:0 1px 3px rgba(6,30,70,.75),0 0 14px rgba(6,30,70,.55)}
+html.xmas:not(.xm-night) .g-sub{text-shadow:0 1px 3px rgba(6,30,70,.9),0 0 16px rgba(6,30,70,.75)}
+html.xmas:not(.xm-night) .g-hint{text-shadow:0 1px 3px rgba(6,30,70,.95),0 0 12px rgba(6,30,70,.7)}
+html.xmas:not(.xm-night) .tg-ed{text-shadow:0 1px 3px rgba(6,30,70,.9),0 0 12px rgba(6,30,70,.6)}
+html.xmas:not(.xm-night) .g-foot{color:#173a62;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+html.xmas:not(.xm-night) .g-foot::before,html.xmas:not(.xm-night) .g-foot::after{background:linear-gradient(90deg,transparent,#173a62)}
+html.xmas:not(.xm-night) .g-title{filter:drop-shadow(0 3px 10px rgba(6,30,70,.65)) drop-shadow(0 0 2px rgba(6,30,70,.5))}
 html.xmas .g-top{color:var(--xm-snow);text-shadow:0 1px 8px rgba(0,10,30,.7)}
 html.xmas .g-top b::before{background:var(--xm-red);box-shadow:0 0 10px var(--xm-red),0 0 2px #fff}
 html.xmas #hwCount{color:var(--xm-snow);background:rgba(10,30,60,.5);border-color:rgba(220,235,255,.35)}
@@ -947,7 +960,7 @@ html.standalone .fs-link,html.standalone .tip{display:none}
     if(XM){const dd=+html.dataset.xmasDay||1,n=25-dd,set=(sel,t)=>{const e=document.querySelector(sel);if(e)e.textContent=t};
       if(c)c.textContent=n>1?n+' DAYS TO CHRISTMAS':n===1?'CHRISTMAS EVE':n===0?'MERRY CHRISTMAS':'HAPPY HOLIDAYS';
       set('.tg-ed','CHRISTMAS EDITION');
-      set('.g-sub .tg-only','Every game is free to start. Unwrap one tonight.');
+      set('.g-sub .tg-only','Every game is free to start. Unwrap one '+(html.classList.contains('xm-night')?'tonight.':'today.'));
       set('.g-hint .tg-only','UNWRAP THE ARCADE');}
     if(TG&&!BF&&!XM){const n=+html.dataset.tgLeft||0;if(c)c.textContent=n===0?'HAPPY THANKSGIVING':n===1?'1 DAY TO THANKSGIVING':n+' DAYS TO THANKSGIVING';}
     if(BF){const n=+html.dataset.bfDay||1,cy=n===4,set=(sel,t)=>{const e=document.querySelector(sel);if(e)e.textContent=t};
@@ -960,7 +973,7 @@ html.standalone .fs-link,html.standalone .tip{display:none}
       [...t].forEach((ch,i)=>{const l=document.createElement('span');l.className='ch';l.setAttribute('aria-hidden','true');l.textContent=ch;l.style.setProperty('--i',i+wi*4);w.appendChild(l)})});
     const add=src=>{const sc=document.createElement('script');sc.src=src;document.body.appendChild(sc)};
     if(HW){add('/halloween.js?v=11');add('/halloween-spider.js?v=2');}
-    if(TG)add(html.classList.contains('xmas')?'/christmas.js?v=1':html.classList.contains('bf')?'/blackfriday.js?v=1':/[?&]scene=table\b/.test(location.search)?'/thanksgiving-table.js?v=2':'/thanksgiving.js?v=8');}
+    if(TG)add(html.classList.contains('xmas')?'/christmas.js?v=3':html.classList.contains('bf')?'/blackfriday.js?v=1':/[?&]scene=table\b/.test(location.search)?'/thanksgiving-table.js?v=2':'/thanksgiving.js?v=8');}
   // Enter gate
   const gate=document.getElementById('gate'),btn=document.getElementById('enterBtn');
 

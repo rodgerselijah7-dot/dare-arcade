@@ -64,6 +64,22 @@
     for (const [x, y, r] of [[-.3, -.2, .3], [.2, -.35, .2], [.3, .15, .32], [-.1, .3, .22], [-.45, .25, .14]]) { b.fillStyle = "rgba(140,150,170,.18)"; b.beginPath(); b.arc(moon.x + x * MR, moon.y + y * MR, r * MR, 0, 7); b.fill(); }
     b.restore();
     L.moon = moon; L.bg = bg;
+    /* day sky: deep winter blue overhead, pale at the horizon, a low sun and soft clouds */
+    const [ds, d] = layer();
+    const dg = d.createLinearGradient(0, 0, 0, yH); dg.addColorStop(0, "#1a5fae"); dg.addColorStop(.45, "#3f8bd2"); dg.addColorStop(.8, "#9fcbee"); dg.addColorStop(1, "#f3ecdf");
+    d.fillStyle = dg; d.fillRect(0, 0, W, H);
+    const SR = MR * .8, sun = wide ? { x: W * .9, y: yH * .42 } : { x: W * .2, y: H * .2 };
+    const sh2 = d.createRadialGradient(sun.x, sun.y, SR * .5, sun.x, sun.y, SR * 9); sh2.addColorStop(0, "rgba(255,250,225,.75)"); sh2.addColorStop(.2, "rgba(255,240,200,.25)"); sh2.addColorStop(1, "rgba(255,240,200,0)");
+    d.fillStyle = sh2; d.fillRect(0, 0, W, H);
+    d.fillStyle = "#fffdf2"; d.beginPath(); d.arc(sun.x, sun.y, SR, 0, 7); d.fill();
+    for (let i = 0; i < (wide ? 9 : 5); i++) { const cx2 = rnd() * W, cy2 = yH * (.12 + rnd() * .5), cw2 = (90 + rnd() * 160) * (wide ? 1 : .7);
+      for (let k = 0; k < 7; k++) { const px2 = cx2 + (rnd() - .5) * cw2, py2 = cy2 + (rnd() - .5) * cw2 * .15, rr = cw2 * (.15 + rnd() * .18);
+        const cg = d.createRadialGradient(px2, py2, 0, px2, py2, rr); cg.addColorStop(0, "rgba(255,255,255,.5)"); cg.addColorStop(1, "rgba(255,255,255,0)"); d.fillStyle = cg; d.fillRect(px2 - rr, py2 - rr, rr * 2, rr * 2); } }
+    L.dsky = ds;
+    /* dusk: a pink-and-gold winter sunset glow on the horizon, shown while day turns to night */
+    const [dk, k2] = layer();
+    const kg = k2.createLinearGradient(0, yH * .2, 0, yH + 10); kg.addColorStop(0, "rgba(120,80,160,0)"); kg.addColorStop(.55, "rgba(230,120,150,.45)"); kg.addColorStop(.85, "rgba(255,170,110,.65)"); kg.addColorStop(1, "rgba(255,210,150,.75)");
+    k2.fillStyle = kg; k2.fillRect(0, 0, W, yH + 10); L.dusk = dk;
 
     /* northern lights: two soft curtains, drawn moving each frame */
     L.aur = [0, 1].map(k => {
@@ -77,117 +93,126 @@
       return { c, w: aw, h: ah, y: yH * (k ? .1 : .04), sp: k ? 5 : 8, a: k ? .75 : .9 };
     });
 
-    /* far: snowy mountains and the far forest */
-    const [far, f] = layer();
-    const ridge = (y0, amp, top, bot) => {
-      const lg = f.createLinearGradient(0, y0 - amp * 1.5, 0, y0 + H * .05); lg.addColorStop(0, top); lg.addColorStop(1, bot);
-      f.fillStyle = lg; f.beginPath(); f.moveTo(0, H);
-      for (let x = 0; x <= W + 20; x += 14) { const y = y0 - amp * (.45 + .55 * Math.abs(Math.sin(x * .0042 + y0 * .01))) - amp * .25 * Math.sin(x * .021 + y0); f.lineTo(x, y); }
-      f.lineTo(W, H); f.closePath(); f.fill();
-    };
-    ridge(yH - H * .1, H * .12, "#9db8d4", "#1c3858");
-    ridge(yH - H * .05, H * .07, "#7f9cbc", "#16304c");
-    for (let x = -10; x < W + 10; x += 6 + rnd() * 10) { const h = (10 + rnd() * 18) * sc * 1.4; pine(f, x, yH - H * .025 + rnd() * 4, h, h * .5, "#13283e", "rgba(170,200,230,.7)", .7); }
-    const fg2 = f.createLinearGradient(0, yH - H * .1, 0, yH); fg2.addColorStop(0, "rgba(120,170,210,0)"); fg2.addColorStop(1, "rgba(120,170,210,.18)");
-    f.fillStyle = fg2; f.fillRect(0, yH - H * .1, W, H * .1);
-    L.far = far;
-
-    /* mid: the snowy ground, the village, the mid forest */
-    const [mid, m] = layer();
-    const gg = m.createLinearGradient(0, yH - 20, 0, H); gg.addColorStop(0, "#c9dcef"); gg.addColorStop(.3, "#a9c2dc"); gg.addColorStop(1, "#7f9cbc");
-    m.fillStyle = gg; m.beginPath(); m.moveTo(0, H);
-    for (let x = 0; x <= W + 20; x += 20) m.lineTo(x, yH - 6 - 10 * Math.sin(x * .005) - 6 * Math.sin(x * .013 + 1));
-    m.lineTo(W, H); m.closePath(); m.fill();
-    // soft drift shading and sparkle
-    for (let i = 0; i < 6; i++) { const x = rnd() * W, y = yH + rnd() * (H - yH) * .6, rr = 80 + rnd() * 200; const sg = m.createRadialGradient(x, y, 0, x, y, rr); sg.addColorStop(0, "rgba(255,255,255,.25)"); sg.addColorStop(1, "rgba(255,255,255,0)"); m.fillStyle = sg; m.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
-    L.glints = []; for (let i = 0, n = Math.round(W * (H - yH) / 2600); i < n; i++) L.glints.push({ x: rnd() * W, y: yH + 6 + rnd() * (H - yH), p: rnd() * 6.3, f: .5 + rnd() * 1.5 });
-    // mid forest clumps at the edges
-    for (let x = -20; x < W + 20; x += 14 + rnd() * 26) { if (Math.abs(x - W / 2) < W * (wide ? .26 : .2)) continue; const h = (34 + rnd() * 40) * sc * 1.3; pine(m, x, yH + 2 + rnd() * 6, h, h * .52, "#143426", "#e6f0fa", .8); }
-    // the village
-    L.wins = []; L.smoke = []; L.roofL = [];
-    const houses = wide
-      ? [[.3, 1], [.38, .8], [.62, .9], [.7, 1.15], [.78, .75]]
-      : [[.08, .85], [.56, .8], [.68, 1], [.86, .9]];
-    for (const [hxF, k] of houses) {
-      const hw = 64 * sc * k * (wide ? 1 : 1.3), hh = hw * .62, hx = W * hxF, hb = yH + 6;
-      m.fillStyle = "#3a2522"; m.fillRect(hx - hw / 2, hb - hh, hw, hh);
-      // logs
-      m.strokeStyle = "rgba(0,0,0,.22)"; m.lineWidth = 1; for (let y = hb - hh + 4; y < hb; y += 4) { m.beginPath(); m.moveTo(hx - hw / 2, y); m.lineTo(hx + hw / 2, y); m.stroke(); }
-      // chimney
-      const cx = hx + hw * .22, cTop = hb - hh - hw * .5; m.fillStyle = "#4a2c26"; m.fillRect(cx, cTop, hw * .1, hw * .4); m.fillStyle = "#eef5fc"; m.fillRect(cx - 1, cTop - 3, hw * .1 + 2, 4);
-      L.smoke.push({ x: cx + hw * .05, y: cTop - 2, s: sc * k, t: rnd() * 5 });
-      // roof with thick snow
-      m.fillStyle = "#2a1a18"; m.beginPath(); m.moveTo(hx - hw * .62, hb - hh); m.lineTo(hx, hb - hh - hw * .46); m.lineTo(hx + hw * .62, hb - hh); m.closePath(); m.fill();
-      m.fillStyle = "#f4f8fc"; m.beginPath(); m.moveTo(hx - hw * .66, hb - hh + 2); m.lineTo(hx, hb - hh - hw * .5); m.lineTo(hx + hw * .66, hb - hh + 2);
-      m.quadraticCurveTo(hx + hw * .4, hb - hh - 6, hx + hw * .2, hb - hh - hw * .12); m.lineTo(hx, hb - hh - hw * .3); m.lineTo(hx - hw * .25, hb - hh - hw * .1); m.quadraticCurveTo(hx - hw * .45, hb - hh - 4, hx - hw * .66, hb - hh + 2); m.closePath(); m.fill();
-      // icicles
-      m.fillStyle = "rgba(220,240,255,.85)"; for (let x = hx - hw * .6; x < hx + hw * .6; x += 4 + rnd() * 5) { const len = 2 + rnd() * 6 * k; m.beginPath(); m.moveTo(x, hb - hh + 1); m.lineTo(x + 1.6, hb - hh + 1); m.lineTo(x + .8, hb - hh + 1 + len); m.fill(); }
-      // windows and door
-      const ww = hw * .16, wh = hh * .34;
-      for (const wx of [hx - hw * .3, hx + hw * .14]) { m.fillStyle = "#ffcf6e"; m.fillRect(wx, hb - hh * .68, ww, wh); m.fillStyle = "#3a2522"; m.fillRect(wx + ww / 2 - .6, hb - hh * .68, 1.2, wh); m.fillRect(wx, hb - hh * .68 + wh / 2 - .6, ww, 1.2);
-        m.fillStyle = "#f4f8fc"; m.fillRect(wx - 1, hb - hh * .68 + wh, ww + 2, 2.4); L.wins.push({ x: wx + ww / 2, y: hb - hh * .68 + wh / 2, w: ww }); }
-      m.fillStyle = "#5a1a1a"; m.fillRect(hx - hw * .06, hb - hh * .55, hw * .14, hh * .55);
-      m.fillStyle = "#2f6b3a"; m.beginPath(); m.arc(hx + hw * .01, hb - hh * .42, hw * .05, 0, 7); m.fill(); m.fillStyle = "#c0262e"; m.fillRect(hx - hw * .005, hb - hh * .38, hw * .03, hw * .02);   // wreath
-      // string lights along the roof
-      for (let u = 0; u <= 1.0001; u += .1) { const lx = hx - hw * .64 + hw * 1.28 * u, ly = hb - hh + 1 + Math.sin(u * Math.PI * 4) * 1.5 + 3 - (u < .5 ? 0 : 0); L.roofL.push({ x: lx, y: ly, c: LIGHTS[Math.floor(rnd() * 5)], p: rnd() * 6.3 }); }
-      // snow banked at the walls
-      m.fillStyle = "#e9f2fa"; m.beginPath(); m.ellipse(hx, hb + 1, hw * .62, 5 * sc + 3, 0, Math.PI, 0); m.fill();
-    }
-    L.mid = mid;
-
-    /* near: the big tree, the snowman, presents, framing branches */
-    const [near, n] = layer();
-    const tx = wide ? W * .15 : W * .12, th = (wide ? H * .52 : H * .27), tb = yH + (H - yH) * (wide ? .45 : .6);
-    // glow of the lights on the snow
-    const tg = n.createRadialGradient(tx, tb, 0, tx, tb, th * .7); tg.addColorStop(0, "rgba(255,210,140,.35)"); tg.addColorStop(1, "rgba(255,210,140,0)"); n.fillStyle = tg; n.fillRect(tx - th, tb - th, th * 2, th * 2);
-    pine(n, tx, tb, th, th * .62, "#0e3824", "#eef6fc", .55);
-    // garland
-    n.strokeStyle = "rgba(255,214,110,.85)"; n.lineWidth = 1.6 * sc + .6;
-    for (let i = 1; i <= 4; i++) { const yy = tb - th * (1 - i / 5.2), hwid = th * .31 * (i / 5.2) * 1.05; n.beginPath(); n.moveTo(tx - hwid, yy - th * .03); n.quadraticCurveTo(tx, yy + th * .05, tx + hwid, yy - th * .07); n.stroke(); }
-    // ornaments
-    L.tl = [];
-    for (let i = 0; i < 70; i++) {
-      const v = .12 + rnd() * .82, yy = tb - th * (1 - v) - th * .02, half = th * .3 * v * .95, xx = tx + (rnd() * 2 - 1) * half;
-      if (i < 16) { const col = ["#c3202a", "#e0a82a", "#d8dde4", "#2a5fb8"][i % 4], r = (2.2 + rnd() * 2) * sc + 1.2;
-        const og = n.createRadialGradient(xx - r * .35, yy - r * .35, r * .1, xx, yy, r); og.addColorStop(0, "#fff"); og.addColorStop(.25, col); og.addColorStop(1, "rgba(0,0,0,.6)");
-        n.fillStyle = og; n.beginPath(); n.arc(xx, yy, r, 0, 7); n.fill(); }
-      else L.tl.push({ x: xx, y: yy, c: LIGHTS[Math.floor(rnd() * LIGHTS.length)], p: rnd() * 6.3, f: .6 + rnd() * 1.6 });
-    }
-    L.star = { x: tx, y: tb - th - 2, r: (9 + 5 * sc) * (wide ? 1 : .9) };
-    // presents under the tree
-    for (const [ox, w0, h0, col, rib] of [[-.3, .2, .14, "#c3202a", "#ffd34d"], [-.1, .16, .11, "#1f7a46", "#f2f2f2"], [.13, .22, .16, "#2a5fb8", "#ffd34d"], [.33, .13, .09, "#e8b830", "#c3202a"]]) {
-      const pw = th * w0 * .55, ph = th * h0 * .55, bx = tx + th * ox * .9 - pw / 2, by = tb + 3 - ph;
-      n.fillStyle = col; n.fillRect(bx, by, pw, ph);
-      n.fillStyle = "rgba(0,0,0,.2)"; n.fillRect(bx + pw * .62, by, pw * .38, ph);
-      n.fillStyle = "rgba(255,255,255,.18)"; n.fillRect(bx, by, pw, ph * .16);
-      n.fillStyle = rib; n.fillRect(bx + pw * .44, by, pw * .12, ph); n.fillRect(bx, by + ph * .42, pw, ph * .12);
-      n.beginPath(); n.ellipse(bx + pw * .38, by - 2, pw * .13, pw * .07, -.5, 0, 7); n.fill();
-      n.beginPath(); n.ellipse(bx + pw * .62, by - 2, pw * .13, pw * .07, .5, 0, 7); n.fill();
-      n.fillStyle = "rgba(240,246,252,.9)"; n.fillRect(bx - 1, by - 1, pw + 2, 2);
-    }
-    // the snowman
-    const sx = wide ? W * .86 : W * .84, sb = yH + (H - yH) * (wide ? .38 : .3), ss = (wide ? 46 : 34) * sc * 1.2 + 10;
-    const ball = (y, r) => { const bg2 = n.createRadialGradient(sx - r * .35, y - r * .4, r * .1, sx, y, r); bg2.addColorStop(0, "#ffffff"); bg2.addColorStop(.7, "#dfeaf5"); bg2.addColorStop(1, "#9fb6cf"); n.fillStyle = bg2; n.beginPath(); n.arc(sx, y, r, 0, 7); n.fill(); };
-    n.fillStyle = "rgba(60,90,130,.25)"; n.beginPath(); n.ellipse(sx, sb + 2, ss * .7, ss * .14, 0, 0, 7); n.fill();
-    ball(sb - ss * .45, ss * .5); ball(sb - ss * 1.15, ss * .36); ball(sb - ss * 1.66, ss * .26);
-    n.fillStyle = "#111"; for (const k of [-.3, 0, .3]) { n.beginPath(); n.arc(sx, sb - ss * 1.15 + k * ss * .5, ss * .035, 0, 7); n.fill(); }
-    n.beginPath(); n.arc(sx - ss * .09, sb - ss * 1.72, ss * .03, 0, 7); n.arc(sx + ss * .09, sb - ss * 1.72, ss * .03, 0, 7); n.fill();
-    n.fillStyle = "#f07a1a"; n.beginPath(); n.moveTo(sx, sb - ss * 1.66); n.lineTo(sx - ss * .28, sb - ss * 1.62); n.lineTo(sx, sb - ss * 1.6); n.fill();
-    n.fillStyle = "#111"; n.fillRect(sx - ss * .2, sb - ss * 1.9, ss * .4, ss * .05); n.fillRect(sx - ss * .13, sb - ss * 2.16, ss * .26, ss * .28);
-    n.fillStyle = "#c3202a"; n.fillRect(sx - ss * .13, sb - ss * 1.95, ss * .26, ss * .05);
-    n.fillRect(sx - ss * .26, sb - ss * 1.45, ss * .52, ss * .09); n.fillRect(sx + ss * .1, sb - ss * 1.45, ss * .09, ss * .32);
-    n.strokeStyle = "#3a2418"; n.lineWidth = 2; n.beginPath(); n.moveTo(sx - ss * .3, sb - ss * 1.2); n.lineTo(sx - ss * .75, sb - ss * 1.48); n.moveTo(sx - ss * .6, sb - ss * 1.4); n.lineTo(sx - ss * .68, sb - ss * 1.56);
-    n.moveTo(sx + ss * .3, sb - ss * 1.2); n.lineTo(sx + ss * .74, sb - ss * 1.0); n.stroke();
-    // a strand of Christmas lights swagged across the top
-    L.strand = [];
-    const swags = wide ? [[-10, W * .34], [W * .34, W * .66], [W * .66, W + 10]] : [[-10, W * .5], [W * .5, W + 10]];
-    for (const [x0, x1] of swags) {
-      const dip = H * (wide ? .07 : .045), y0 = wide ? 6 : 4, n2 = Math.max(6, Math.round((x1 - x0) / (wide ? 34 : 26)));
-      const pts = []; for (let k = 0; k <= 24; k++) { const u = k / 24; pts.push([x0 + (x1 - x0) * u, y0 + Math.sin(u * Math.PI) * dip]); }
-      const bulbs = []; for (let k = 1; k < n2; k++) { const u = k / n2; bulbs.push({ u, c: LIGHTS[(k + L.strand.length) % 5], p: rnd() * 6.3 }); }
-      L.strand.push({ x0, x1, y0, dip, bulbs, ph: rnd() * 6.3 });
-    }
-    L.near = near;
+    /* the land, painted twice: moonlit for night and sunlit for day (same shapes, same dice) */
+    const NIGHTP = { r1t: "#9db8d4", r1b: "#1c3858", r2t: "#7f9cbc", r2b: "#16304c", farPine: "#13283e", farSnow: "rgba(170,200,230,.7)", fog: "120,170,210", fogA: .18,
+      g0: "#c9dcef", g1: "#a9c2dc", g2: "#7f9cbc", midPine: "#143426", midSnow: "#e6f0fa", log: "#3a2522", roof: "#2a1a18", win: "#ffcf6e", tree: "#0e3824", treeSnow: "#eef6fc", treeGlow: .35 };
+    const DAYP = { r1t: "#ffffff", r1b: "#86acd2", r2t: "#f6f9fd", r2b: "#7499c0", farPine: "#2f5b4c", farSnow: "#ffffff", fog: "255,255,255", fogA: .45,
+      g0: "#ffffff", g1: "#f2f7fc", g2: "#cfdfee", midPine: "#1f5538", midSnow: "#ffffff", log: "#7a4a34", roof: "#5a3326", win: "#ffe3a0", tree: "#1a5a36", treeSnow: "#ffffff", treeGlow: .12 };
+    const land = P => { sd = 4242; const out = {};
+      /* far: snowy mountains and the far forest */
+      const [far, f] = layer();
+      const ridge = (y0, amp, top, bot) => {
+        const lg = f.createLinearGradient(0, y0 - amp * 1.5, 0, y0 + H * .05); lg.addColorStop(0, top); lg.addColorStop(1, bot);
+        f.fillStyle = lg; f.beginPath(); f.moveTo(0, H);
+        for (let x = 0; x <= W + 20; x += 14) { const y = y0 - amp * (.45 + .55 * Math.abs(Math.sin(x * .0042 + y0 * .01))) - amp * .25 * Math.sin(x * .021 + y0); f.lineTo(x, y); }
+        f.lineTo(W, H); f.closePath(); f.fill();
+      };
+      ridge(yH - H * .1, H * .12, P.r1t, P.r1b);
+      ridge(yH - H * .05, H * .07, P.r2t, P.r2b);
+      for (let x = -10; x < W + 10; x += 6 + rnd() * 10) { const h = (10 + rnd() * 18) * sc * 1.4; pine(f, x, yH - H * .025 + rnd() * 4, h, h * .5, P.farPine, P.farSnow, .7); }
+      const fg2 = f.createLinearGradient(0, yH - H * .1, 0, yH); fg2.addColorStop(0, `rgba(${P.fog},0)`); fg2.addColorStop(1, `rgba(${P.fog},${P.fogA})`);
+      f.fillStyle = fg2; f.fillRect(0, yH - H * .1, W, H * .1);
+      out.far = far;
+  
+      /* mid: the snowy ground, the village, the mid forest */
+      const [mid, m] = layer();
+      const gg = m.createLinearGradient(0, yH - 20, 0, H); gg.addColorStop(0, P.g0); gg.addColorStop(.3, P.g1); gg.addColorStop(1, P.g2);
+      m.fillStyle = gg; m.beginPath(); m.moveTo(0, H);
+      for (let x = 0; x <= W + 20; x += 20) m.lineTo(x, yH - 6 - 10 * Math.sin(x * .005) - 6 * Math.sin(x * .013 + 1));
+      m.lineTo(W, H); m.closePath(); m.fill();
+      // soft drift shading and sparkle
+      for (let i = 0; i < 6; i++) { const x = rnd() * W, y = yH + rnd() * (H - yH) * .6, rr = 80 + rnd() * 200; const sg = m.createRadialGradient(x, y, 0, x, y, rr); sg.addColorStop(0, "rgba(255,255,255,.25)"); sg.addColorStop(1, "rgba(255,255,255,0)"); m.fillStyle = sg; m.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+      L.glints = []; for (let i = 0, n = Math.round(W * (H - yH) / 2600); i < n; i++) L.glints.push({ x: rnd() * W, y: yH + 6 + rnd() * (H - yH), p: rnd() * 6.3, f: .5 + rnd() * 1.5 });
+      // mid forest clumps at the edges
+      for (let x = -20; x < W + 20; x += 14 + rnd() * 26) { if (Math.abs(x - W / 2) < W * (wide ? .26 : .2)) continue; const h = (34 + rnd() * 40) * sc * 1.3; pine(m, x, yH + 2 + rnd() * 6, h, h * .52, P.midPine, P.midSnow, .8); }
+      // the village
+      L.wins = []; L.smoke = []; L.roofL = [];
+      const houses = wide
+        ? [[.3, 1], [.38, .8], [.62, .9], [.7, 1.15], [.78, .75]]
+        : [[.08, .85], [.56, .8], [.68, 1], [.86, .9]];
+      for (const [hxF, k] of houses) {
+        const hw = 64 * sc * k * (wide ? 1 : 1.3), hh = hw * .62, hx = W * hxF, hb = yH + 6;
+        m.fillStyle = P.log; m.fillRect(hx - hw / 2, hb - hh, hw, hh);
+        // logs
+        m.strokeStyle = "rgba(0,0,0,.22)"; m.lineWidth = 1; for (let y = hb - hh + 4; y < hb; y += 4) { m.beginPath(); m.moveTo(hx - hw / 2, y); m.lineTo(hx + hw / 2, y); m.stroke(); }
+        // chimney
+        const cx = hx + hw * .22, cTop = hb - hh - hw * .5; m.fillStyle = "#4a2c26"; m.fillRect(cx, cTop, hw * .1, hw * .4); m.fillStyle = "#eef5fc"; m.fillRect(cx - 1, cTop - 3, hw * .1 + 2, 4);
+        L.smoke.push({ x: cx + hw * .05, y: cTop - 2, s: sc * k, t: rnd() * 5 });
+        // roof with thick snow
+        m.fillStyle = P.roof; m.beginPath(); m.moveTo(hx - hw * .62, hb - hh); m.lineTo(hx, hb - hh - hw * .46); m.lineTo(hx + hw * .62, hb - hh); m.closePath(); m.fill();
+        m.fillStyle = "#f4f8fc"; m.beginPath(); m.moveTo(hx - hw * .66, hb - hh + 2); m.lineTo(hx, hb - hh - hw * .5); m.lineTo(hx + hw * .66, hb - hh + 2);
+        m.quadraticCurveTo(hx + hw * .4, hb - hh - 6, hx + hw * .2, hb - hh - hw * .12); m.lineTo(hx, hb - hh - hw * .3); m.lineTo(hx - hw * .25, hb - hh - hw * .1); m.quadraticCurveTo(hx - hw * .45, hb - hh - 4, hx - hw * .66, hb - hh + 2); m.closePath(); m.fill();
+        // icicles
+        m.fillStyle = "rgba(220,240,255,.85)"; for (let x = hx - hw * .6; x < hx + hw * .6; x += 4 + rnd() * 5) { const len = 2 + rnd() * 6 * k; m.beginPath(); m.moveTo(x, hb - hh + 1); m.lineTo(x + 1.6, hb - hh + 1); m.lineTo(x + .8, hb - hh + 1 + len); m.fill(); }
+        // windows and door
+        const ww = hw * .16, wh = hh * .34;
+        for (const wx of [hx - hw * .3, hx + hw * .14]) { m.fillStyle = P.win; m.fillRect(wx, hb - hh * .68, ww, wh); m.fillStyle = P.log; m.fillRect(wx + ww / 2 - .6, hb - hh * .68, 1.2, wh); m.fillRect(wx, hb - hh * .68 + wh / 2 - .6, ww, 1.2);
+          m.fillStyle = "#f4f8fc"; m.fillRect(wx - 1, hb - hh * .68 + wh, ww + 2, 2.4); L.wins.push({ x: wx + ww / 2, y: hb - hh * .68 + wh / 2, w: ww }); }
+        m.fillStyle = "#5a1a1a"; m.fillRect(hx - hw * .06, hb - hh * .55, hw * .14, hh * .55);
+        m.fillStyle = "#2f6b3a"; m.beginPath(); m.arc(hx + hw * .01, hb - hh * .42, hw * .05, 0, 7); m.fill(); m.fillStyle = "#c0262e"; m.fillRect(hx - hw * .005, hb - hh * .38, hw * .03, hw * .02);   // wreath
+        // string lights along the roof
+        for (let u = 0; u <= 1.0001; u += .1) { const lx = hx - hw * .64 + hw * 1.28 * u, ly = hb - hh + 1 + Math.sin(u * Math.PI * 4) * 1.5 + 3 - (u < .5 ? 0 : 0); L.roofL.push({ x: lx, y: ly, c: LIGHTS[Math.floor(rnd() * 5)], p: rnd() * 6.3 }); }
+        // snow banked at the walls
+        m.fillStyle = "#e9f2fa"; m.beginPath(); m.ellipse(hx, hb + 1, hw * .62, 5 * sc + 3, 0, Math.PI, 0); m.fill();
+      }
+      out.mid = mid;
+  
+      /* near: the big tree, the snowman, presents, framing branches */
+      const [near, n] = layer();
+      const tx = wide ? W * .15 : W * .12, th = (wide ? H * .52 : H * .27), tb = yH + (H - yH) * (wide ? .45 : .6);
+      // glow of the lights on the snow
+      const tg = n.createRadialGradient(tx, tb, 0, tx, tb, th * .7); tg.addColorStop(0, `rgba(255,210,140,${P.treeGlow})`); tg.addColorStop(1, "rgba(255,210,140,0)"); n.fillStyle = tg; n.fillRect(tx - th, tb - th, th * 2, th * 2);
+      pine(n, tx, tb, th, th * .62, P.tree, P.treeSnow, .55);
+      // garland
+      n.strokeStyle = "rgba(255,214,110,.85)"; n.lineWidth = 1.6 * sc + .6;
+      for (let i = 1; i <= 4; i++) { const yy = tb - th * (1 - i / 5.2), hwid = th * .31 * (i / 5.2) * 1.05; n.beginPath(); n.moveTo(tx - hwid, yy - th * .03); n.quadraticCurveTo(tx, yy + th * .05, tx + hwid, yy - th * .07); n.stroke(); }
+      // ornaments
+      L.tl = [];
+      for (let i = 0; i < 70; i++) {
+        const v = .12 + rnd() * .82, yy = tb - th * (1 - v) - th * .02, half = th * .3 * v * .95, xx = tx + (rnd() * 2 - 1) * half;
+        if (i < 16) { const col = ["#c3202a", "#e0a82a", "#d8dde4", "#2a5fb8"][i % 4], r = (2.2 + rnd() * 2) * sc + 1.2;
+          const og = n.createRadialGradient(xx - r * .35, yy - r * .35, r * .1, xx, yy, r); og.addColorStop(0, "#fff"); og.addColorStop(.25, col); og.addColorStop(1, "rgba(0,0,0,.6)");
+          n.fillStyle = og; n.beginPath(); n.arc(xx, yy, r, 0, 7); n.fill(); }
+        else L.tl.push({ x: xx, y: yy, c: LIGHTS[Math.floor(rnd() * LIGHTS.length)], p: rnd() * 6.3, f: .6 + rnd() * 1.6 });
+      }
+      L.star = { x: tx, y: tb - th - 2, r: (9 + 5 * sc) * (wide ? 1 : .9) };
+      // presents under the tree
+      for (const [ox, w0, h0, col, rib] of [[-.3, .2, .14, "#c3202a", "#ffd34d"], [-.1, .16, .11, "#1f7a46", "#f2f2f2"], [.13, .22, .16, "#2a5fb8", "#ffd34d"], [.33, .13, .09, "#e8b830", "#c3202a"]]) {
+        const pw = th * w0 * .55, ph = th * h0 * .55, bx = tx + th * ox * .9 - pw / 2, by = tb + 3 - ph;
+        n.fillStyle = col; n.fillRect(bx, by, pw, ph);
+        n.fillStyle = "rgba(0,0,0,.2)"; n.fillRect(bx + pw * .62, by, pw * .38, ph);
+        n.fillStyle = "rgba(255,255,255,.18)"; n.fillRect(bx, by, pw, ph * .16);
+        n.fillStyle = rib; n.fillRect(bx + pw * .44, by, pw * .12, ph); n.fillRect(bx, by + ph * .42, pw, ph * .12);
+        n.beginPath(); n.ellipse(bx + pw * .38, by - 2, pw * .13, pw * .07, -.5, 0, 7); n.fill();
+        n.beginPath(); n.ellipse(bx + pw * .62, by - 2, pw * .13, pw * .07, .5, 0, 7); n.fill();
+        n.fillStyle = "rgba(240,246,252,.9)"; n.fillRect(bx - 1, by - 1, pw + 2, 2);
+      }
+      // the snowman
+      const sx = wide ? W * .86 : W * .84, sb = yH + (H - yH) * (wide ? .38 : .3), ss = (wide ? 46 : 34) * sc * 1.2 + 10;
+      const ball = (y, r) => { const bg2 = n.createRadialGradient(sx - r * .35, y - r * .4, r * .1, sx, y, r); bg2.addColorStop(0, "#ffffff"); bg2.addColorStop(.7, "#dfeaf5"); bg2.addColorStop(1, "#9fb6cf"); n.fillStyle = bg2; n.beginPath(); n.arc(sx, y, r, 0, 7); n.fill(); };
+      n.fillStyle = "rgba(60,90,130,.25)"; n.beginPath(); n.ellipse(sx, sb + 2, ss * .7, ss * .14, 0, 0, 7); n.fill();
+      ball(sb - ss * .45, ss * .5); ball(sb - ss * 1.15, ss * .36); ball(sb - ss * 1.66, ss * .26);
+      n.fillStyle = "#111"; for (const k of [-.3, 0, .3]) { n.beginPath(); n.arc(sx, sb - ss * 1.15 + k * ss * .5, ss * .035, 0, 7); n.fill(); }
+      n.beginPath(); n.arc(sx - ss * .09, sb - ss * 1.72, ss * .03, 0, 7); n.arc(sx + ss * .09, sb - ss * 1.72, ss * .03, 0, 7); n.fill();
+      n.fillStyle = "#f07a1a"; n.beginPath(); n.moveTo(sx, sb - ss * 1.66); n.lineTo(sx - ss * .28, sb - ss * 1.62); n.lineTo(sx, sb - ss * 1.6); n.fill();
+      n.fillStyle = "#111"; n.fillRect(sx - ss * .2, sb - ss * 1.9, ss * .4, ss * .05); n.fillRect(sx - ss * .13, sb - ss * 2.16, ss * .26, ss * .28);
+      n.fillStyle = "#c3202a"; n.fillRect(sx - ss * .13, sb - ss * 1.95, ss * .26, ss * .05);
+      n.fillRect(sx - ss * .26, sb - ss * 1.45, ss * .52, ss * .09); n.fillRect(sx + ss * .1, sb - ss * 1.45, ss * .09, ss * .32);
+      n.strokeStyle = "#3a2418"; n.lineWidth = 2; n.beginPath(); n.moveTo(sx - ss * .3, sb - ss * 1.2); n.lineTo(sx - ss * .75, sb - ss * 1.48); n.moveTo(sx - ss * .6, sb - ss * 1.4); n.lineTo(sx - ss * .68, sb - ss * 1.56);
+      n.moveTo(sx + ss * .3, sb - ss * 1.2); n.lineTo(sx + ss * .74, sb - ss * 1.0); n.stroke();
+      // a strand of Christmas lights swagged across the top
+      L.strand = [];
+      const swags = wide ? [[-10, W * .34], [W * .34, W * .66], [W * .66, W + 10]] : [[-10, W * .5], [W * .5, W + 10]];
+      for (const [x0, x1] of swags) {
+        const dip = H * (wide ? .07 : .045), y0 = wide ? 6 : 4, n2 = Math.max(6, Math.round((x1 - x0) / (wide ? 34 : 26)));
+        const pts = []; for (let k = 0; k <= 24; k++) { const u = k / 24; pts.push([x0 + (x1 - x0) * u, y0 + Math.sin(u * Math.PI) * dip]); }
+        const bulbs = []; for (let k = 1; k < n2; k++) { const u = k / n2; bulbs.push({ u, c: LIGHTS[(k + L.strand.length) % 5], p: rnd() * 6.3 }); }
+        L.strand.push({ x0, x1, y0, dip, bulbs, ph: rnd() * 6.3 });
+      }
+      out.near = near;
+      return out; };
+    const LN = land(NIGHTP), LD = land(DAYP);
+    L.far = LN.far; L.mid = LN.mid; L.near = LN.near; L.farD = LD.far; L.midD = LD.mid; L.nearD = LD.near;
 
     // sprites: soft flake, warm glow, star
     const fl = mk(32, 32), fg = fl.getContext("2d"), fr = fg.createRadialGradient(16, 16, 0, 16, 16, 16); fr.addColorStop(0, "rgba(255,255,255,1)"); fr.addColorStop(.45, "rgba(240,248,255,.6)"); fr.addColorStop(1, "rgba(230,240,255,0)");
@@ -204,6 +229,12 @@
     const sh = v.createLinearGradient(0, H * .2, 0, H * .62); sh.addColorStop(0, "rgba(2,8,20,0)"); sh.addColorStop(.5, "rgba(2,8,20,.32)"); sh.addColorStop(1, "rgba(2,8,20,0)");
     v.fillStyle = sh; v.fillRect(0, 0, W, H);
     L.vig = vg;
+    const [vd, v2] = layer();
+    const vr2 = v2.createRadialGradient(W / 2, H * .46, Math.min(W, H) * .35, W / 2, H * .5, Math.hypot(W, H) * .65); vr2.addColorStop(0, "rgba(10,40,80,0)"); vr2.addColorStop(1, "rgba(10,40,80,.3)");
+    v2.fillStyle = vr2; v2.fillRect(0, 0, W, H);
+    const sh3 = v2.createLinearGradient(0, H * .16, 0, H * .74); sh3.addColorStop(0, "rgba(8,36,80,0)"); sh3.addColorStop(.45, "rgba(8,36,80,.32)"); sh3.addColorStop(1, "rgba(8,36,80,0)");
+    v2.fillStyle = sh3; v2.fillRect(0, 0, W, H);
+    L.vigD = vd;
 
     if (keep && snow.length) return;
     snow = [];
@@ -212,6 +243,18 @@
   }
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   let snow = [], puffs = [], bits = [];
+  /* day and night follow the visitor's own clock: 0 = sunny snowy day, 1 = Christmas night.
+     It fades over about 90 minutes at dusk (from 5 pm) and at dawn (from 6:45 am). Preview with ?tod=day|dusk|night or ?hour=17.5 */
+  const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const TODQ = (location.search.match(/[?&]tod=(night|day|dusk|dawn)\b/) || [])[1], HOURQ = parseFloat((location.search.match(/[?&]hour=([\d.]+)/) || [])[1]);
+  function nightAt() {
+    if (TODQ === "night") return 1; if (TODQ === "day") return 0; if (TODQ) return .5;
+    const d = new Date(), h = isFinite(HOURQ) ? HOURQ % 24 : d.getHours() + d.getMinutes() / 60;
+    return h < 12 ? 1 - ss(6.75, 8.25, h) : ss(17, 18.5, h);
+  }
+  let NT = nightAt(), nCheck = 0;
+  const markNight = () => document.documentElement.classList.toggle("xm-night", NT > .5);
+  markNight();
   function newFlake(anywhere) {
     const z = Math.random(), depth = z < .55 ? 0 : z < .9 ? 1 : 2;   // far, mid, close
     return { x: Math.random() * (W + 40) - 20, y: anywhere ? Math.random() * H : -10 - Math.random() * 40, z: depth,
@@ -265,13 +308,18 @@
     const t = now / 1000, intro = Math.min(1, (now - born) / 1400), { yH } = L;
     const px = parseFloat(gate.style.getPropertyValue("--px")) || 0, py = parseFloat(gate.style.getPropertyValue("--py")) || 0;
     const wind = 6 + Math.sin(t * .2) * 8;
+    if (now - nCheck > 1000) { nCheck = now; const n2 = nightAt(); if ((n2 > .5) !== (NT > .5)) { NT = n2; markNight(); } NT = n2; }
+    const N = NT, DY = 1 - N, DUSK = 4 * N * DY;
+    const lay = (d, n, x, y, w, h) => { if (DY > 0) ctx.drawImage(d, x, y, w, h); if (N > 0) { ctx.globalAlpha = N; ctx.drawImage(n, x, y, w, h); ctx.globalAlpha = 1; } };
     ctx.setTransform(D, 0, 0, D, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
-    ctx.drawImage(L.bg, 0, 0, W, H);
+    if (DY > 0) ctx.drawImage(L.dsky, 0, 0, W, H);
+    if (N > 0) { ctx.globalAlpha = N; ctx.drawImage(L.bg, 0, 0, W, H); ctx.globalAlpha = 1; }
+    if (DUSK > .01) { ctx.globalAlpha = DUSK * .9; ctx.drawImage(L.dusk, 0, 0, W, H); ctx.globalAlpha = 1; }
 
     // northern lights drifting
     ctx.globalCompositeOperation = "lighter";
     for (const a of L.aur) { const off = reduce ? 0 : (t * a.sp) % (a.w - W);
-      ctx.globalAlpha = a.a * intro * (.75 + .25 * Math.sin(t * .3 + a.sp)); ctx.drawImage(a.c, -off - px * 3, a.y, a.w, a.h); }
+      ctx.globalAlpha = a.a * intro * N * (.75 + .25 * Math.sin(t * .3 + a.sp)); ctx.drawImage(a.c, -off - px * 3, a.y, a.w, a.h); }
     ctx.globalAlpha = 1;
     // Santa's sleigh across the moon
     if (!reduce && !sleigh && t > nextSleigh && intro >= 1) { const dir = Math.random() < .5 ? 1 : -1, sz = clamp(W / 70, 6, 13);
@@ -288,8 +336,8 @@
     ctx.globalCompositeOperation = "source-over";
 
     drawSnow(0, dt, wind);
-    ctx.drawImage(L.far, -14 - px * 3, -py * 1.5, W + 28, H);
-    ctx.drawImage(L.mid, -14 - px * 6, -py * 3, W + 28, H);
+    lay(L.farD, L.far, -14 - px * 3, -py * 1.5, W + 28, H);
+    lay(L.midD, L.mid, -14 - px * 6, -py * 3, W + 28, H);
     // chimney smoke
     if (!reduce && Math.random() < dt * 10) for (const c of L.smoke) puffs.push({ x: c.x, y: c.y, r: 3 * c.s + 2, life: 0, vx: 4 + Math.random() * 6, s: c.s });
     for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.life += dt; if (p.life > 4) { puffs.splice(i, 1); continue; }
@@ -297,9 +345,9 @@
       ctx.fillStyle = `rgba(200,212,230,${.22 * (1 - p.life / 4)})`; ctx.beginPath(); ctx.arc(p.x - px * 6, p.y - py * 3, p.r, 0, 7); ctx.fill(); }
     // warm windows and twinkling roof lights
     ctx.globalCompositeOperation = "lighter";
-    for (const w of L.wins) { const fl = .85 + .15 * Math.sin(t * 3 + w.x); ctx.globalAlpha = .7 * fl; const s = w.w * 5; ctx.drawImage(L.glow, w.x - s / 2 - px * 6, w.y - s / 2 - py * 3, s, s); }
+    for (const w of L.wins) { const fl = .85 + .15 * Math.sin(t * 3 + w.x); ctx.globalAlpha = .7 * fl * (.2 + .8 * N); const s = w.w * 5; ctx.drawImage(L.glow, w.x - s / 2 - px * 6, w.y - s / 2 - py * 3, s, s); }
     for (const l of L.roofL) { const on = .55 + .45 * Math.sin(t * 2.2 + l.p); ctx.globalAlpha = on; ctx.fillStyle = l.c; ctx.beginPath(); ctx.arc(l.x - px * 6, l.y - py * 3, 1.4, 0, 7); ctx.fill();
-      ctx.globalAlpha = on * .5; ctx.drawImage(L.glow, l.x - 5 - px * 6, l.y - 5 - py * 3, 10, 10); }
+      ctx.globalAlpha = on * .5 * (.35 + .65 * N); ctx.drawImage(L.glow, l.x - 5 - px * 6, l.y - 5 - py * 3, 10, 10); }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     // snow glints
     ctx.fillStyle = "#fff";
@@ -308,14 +356,14 @@
     drawSnow(1, dt, wind);
 
     // the tree, snowman and branches
-    ctx.drawImage(L.near, -14 - px * 10, -py * 5, W + 28, H);
+    lay(L.nearD, L.near, -14 - px * 10, -py * 5, W + 28, H);
     ctx.globalCompositeOperation = "lighter";
     for (const l of L.tl) { const on = .5 + .5 * Math.sin(t * l.f + l.p), x = l.x - px * 10, y = l.y - py * 5;
       ctx.globalAlpha = .4 + on * .6; ctx.fillStyle = l.c; ctx.beginPath(); ctx.arc(x, y, 1.6 * L.sc + .8, 0, 7); ctx.fill();
-      ctx.globalAlpha = on * .55; ctx.drawImage(L.glow, x - 7, y - 7, 14, 14); }
+      ctx.globalAlpha = on * .55 * (.35 + .65 * N); ctx.drawImage(L.glow, x - 7, y - 7, 14, 14); }
     // the star on top
     const st = L.star, sx = st.x - px * 10, sy = st.y - py * 5, pulse = .85 + .15 * Math.sin(t * 2);
-    ctx.globalAlpha = pulse * intro; ctx.drawImage(L.glow, sx - st.r * 4, sy - st.r * 4, st.r * 8, st.r * 8);
+    ctx.globalAlpha = pulse * intro * (.45 + .55 * N); ctx.drawImage(L.glow, sx - st.r * 4, sy - st.r * 4, st.r * 8, st.r * 8);
     ctx.save(); ctx.translate(sx, sy); ctx.rotate(reduce ? 0 : t * .3); ctx.globalAlpha = .5 * pulse;
     ctx.fillStyle = "rgba(255,236,170,.8)"; ctx.fillRect(-st.r * 3, -.6, st.r * 6, 1.2); ctx.fillRect(-.6, -st.r * 3, 1.2, st.r * 6); ctx.restore();
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
@@ -332,7 +380,7 @@
         ctx.save(); ctx.translate(x, y + 5); ctx.rotate(Math.sin(bl.u * 20) * .25);
         ctx.fillStyle = bl.c; ctx.globalAlpha = .55 + on * .45; ctx.beginPath(); ctx.ellipse(0, 0, 2.6, 4.4, 0, 0, 7); ctx.fill();
         ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.ellipse(-.8, -1.4, .8, 1.4, 0, 0, 7); ctx.fill(); ctx.restore();
-        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = on * .7; ctx.drawImage(L.glow, x - 12, y - 7, 24, 24); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
+        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = on * .7 * (.4 + .6 * N); ctx.drawImage(L.glow, x - 12, y - 7, 24, 24); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
     }
     drawSnow(2, dt, wind);
     // the Enter burst: ribbons and sparkles
@@ -343,7 +391,7 @@
       if (c.flake) { ctx.drawImage(L.flake, -c.w, -c.w, c.w * 2, c.w * 2); } else ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
       ctx.restore(); }
     ctx.globalAlpha = 1;
-    ctx.drawImage(L.vig, 0, 0, W, H);
+    lay(L.vigD, L.vig, 0, 0, W, H);
 
     if (!shown) { shown = true; cv.classList.add("on"); }
     if (perfOn && now - born > 250) { perf.push(dt * 1000); if (perf.length >= 24) { perfOn = false; const med = perf.sort((a, b) => a - b)[12];
