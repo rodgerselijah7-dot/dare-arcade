@@ -300,3 +300,10 @@ Every push to `main` redeploys automatically.
 - From the day after Thanksgiving through Cyber Monday (Central time), the enter page turns black and gold: spotlights sweeping over a city skyline, a mirror-black street with a red neon horizon and grid, gold bokeh, falling foil confetti, glitter and camera flashes. On Cyber Monday the neon turns electric blue. The countdown pill reads Black Friday, then the days to Cyber Monday. Enter throws a burst of gold confetti (with a cash-register "cha-ching" if sound is on).
 - Built on the Thanksgiving enter page (`html.thanksgiving.bf`), so it keeps all its effects; the scene is `blackfriday.js`. Thanksgiving now runs through Thanksgiving Day.
 - Preview with `/?season=blackfriday` (add `&bfday=2` or `3` for the weekend) or `/?season=cybermonday`.
+
+
+## Christmas enter page
+
+- From the day after Cyber Monday through December 26 (Central time): a snowy Christmas night with northern lights, the moon, snowy mountains and pine forests, a village with warm windows, chimney smoke and roof lights, a big decorated tree with twinkling lights and a glowing star, presents, a snowman, a strand of colored lights swaying across the top, falling snow in three depths, and Santa's sleigh crossing the moon now and then. Icy white DARE, candy-red ARCADE, a red Enter button with gold trim; Enter bursts red, green, gold and white ribbons and snow (sleigh bells if sound is on; the sound also has soft wind and a music-box tune).
+- The countdown pill counts the days to Christmas, then Christmas Eve, Merry Christmas, and Happy Holidays on the 26th.
+- Built on the Thanksgiving enter page (`html.thanksgiving.xmas`); the scene is `christmas.js`. Preview with `/?season=christmas` (add `&xday=24` for a given day).
