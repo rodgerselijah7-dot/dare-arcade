@@ -150,6 +150,7 @@
   /* ---------- frame ---------- */
   let last = 0, raf = 0, born = 0, perf = [], perfOn = true, shown = false, nextFlash = 1.2;
   function frame(now) {
+    if (!gate.isConnected) { cancelAnimationFrame(raf); return; }   // the enter page is gone: stop drawing
     if (pendingQ) { QMAX = pendingQ; pendingQ = 0; build(true); }   // rebuild and repaint in the same frame
     if (!born) born = now;
     const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
@@ -274,8 +275,15 @@
   function setSound(on) { on ? SND.start() : SND.stop(); try { localStorage.setItem(SKEY, on ? "1" : "0"); } catch (e) {} paintBtn(); }
   if (btn) btn.addEventListener("click", e => { e.stopPropagation(); setSound(!SND.on); });
   let wanted = false; try { wanted = localStorage.getItem(SKEY) === "1"; } catch (e) {}
-  if (wanted) { const first = () => { removeEventListener("pointerdown", first, true); if (gate.isConnected) setSound(true); }; addEventListener("pointerdown", first, true); }
+  if (wanted) { const first = e => { removeEventListener("pointerdown", first, true); const tg = e && e.target;
+      // not the Enter tap (that leaves the page) and not the sound button (it has its own toggle)
+      if (gate.isConnected && !document.documentElement.classList.contains("igniting") && !(tg && tg.closest && tg.closest("#enterBtn, #hwSound"))) setSound(true); }; addEventListener("pointerdown", first, true); }
   paintBtn();
+
+  // leaving the enter page: let the Enter chime ring out, then go quiet for good (the sound belongs to this page only)
+  const hush = () => { if (SND.on) SND.stop(); SND.on = false; setTimeout(() => { try { if (SND.ac && SND.ac.state !== "closed") SND.ac.close(); } catch (e) {} }, 900); };
+  new MutationObserver((_, ob) => { const c = document.documentElement.classList; if (c.contains("igniting") || c.contains("leaving") || !gate.isConnected) { ob.disconnect(); setTimeout(hush, SND.on ? 700 : 0); } })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   window.DARETG = {
     burst(el) { const r = el.getBoundingClientRect(), g = gate.getBoundingClientRect(); burst(r.left + r.width / 2 - g.left, r.top + r.height / 2 - g.top); if (reduce) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); } }
   };
