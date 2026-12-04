@@ -18,11 +18,20 @@ const STEPS = [
 
 export class Tour {
   constructor(app) { this.app = app; }
-  start() {
+  start(opts = {}) {
+    this.end(true);
+    this.fromHome = !!opts.fromHome;
     this.i = 0; this.el = document.createElement('div'); this.el.className = 'tour';
     document.body.appendChild(this.el);
     this.onResize = () => this.show();
     addEventListener('resize', this.onResize);
+    // move through the tour at your own pace: arrow keys step, Esc leaves
+    this.onKey = (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (!STEPS[this.i]?.final) this.go(this.i + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); this.back(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.end(); }
+    };
+    addEventListener('keydown', this.onKey, true);
     this.show();
   }
   target(step) { for (const s of step.sel) { const el = $(s); if (vis(el)) return el; } return null; }
@@ -42,19 +51,30 @@ export class Tour {
       if (hole.h > H * 0.5) { cy = hole.y + 20; cx = Math.min(W - cw - 12, hole.x + 20); }
     }
     this.el.innerHTML = `${hole ? `<div class="tour-hole" style="left:${hole.x}px;top:${hole.y}px;width:${hole.w}px;height:${hole.h}px"></div>` : '<div class="tour-dim"></div>'}
-      <div class="tour-card" style="left:${cx}px;top:${cy}px;width:${cw}px"><small>${this.i + 1} of ${n}</small><b>${step.title}</b><p>${step.text}</p>
-      <div class="tour-btns">${step.final ? '<button class="btn sm" data-t="end">Start trading</button><button class="btn sm primary-s" data-t="plan">Write my plan</button>' : `<button class="linkish" data-t="end">Skip tour</button>${this.i ? '<button class="btn sm" data-t="back">Back</button>' : ''}<button class="btn sm primary-s" data-t="next">Next</button>`}</div></div>`;
+      <div class="tour-card" style="left:${cx}px;top:${cy}px;width:${cw}px"><small>Step ${this.i + 1} of ${n}</small><b>${step.title}</b><p>${step.text}</p>
+      <div class="tour-dots">${STEPS.map((x, k) => `<button data-j="${k}" class="${k === this.i ? 'on' : ''}" title="${x.title}" aria-label="Step ${k + 1}: ${x.title}"></button>`).join('')}</div>
+      <div class="tour-btns">${step.final ? `<button class="btn sm" data-t="back">Back</button>${this.fromHome ? '<button class="btn sm" data-t="end">Home</button>' : ''}<button class="btn sm" data-t="trade">Start trading</button><button class="btn sm primary-s" data-t="plan">Write my plan</button>` : `<button class="linkish" data-t="end">${this.fromHome ? 'Exit tour' : 'Skip tour'}</button>${this.i ? '<button class="btn sm" data-t="back">Back</button>' : ''}<button class="btn sm primary-s" data-t="next">Next</button>`}</div></div>`;
     this.el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
       const t = b.dataset.t;
-      if (t === 'next') { this.i++; this.show(); }
-      if (t === 'back') { do this.i--; while (this.i > 0 && !STEPS[this.i].final && !this.target(STEPS[this.i])); this.show(); }
+      if (t === 'next') this.go(this.i + 1);
+      if (t === 'back') this.back();
       if (t === 'end') this.end();
-      if (t === 'plan') { this.end(); this.app.academy.open('session'); }
+      if (t === 'trade') { this.fromHome = false; this.end(); }
+      if (t === 'plan') { this.fromHome = false; this.end(); this.app.academy.open('session'); }
     });
+    this.el.querySelectorAll('[data-j]').forEach(b => b.onclick = () => this.go(+b.dataset.j));
   }
-  end() {
-    removeEventListener('resize', this.onResize);
-    this.el?.remove(); this.el = null;
+  go(i) { this.i = Math.max(0, Math.min(STEPS.length - 1, i)); this.show(); }
+  back() {
+    let i = this.i - 1;
+    while (i > 0 && !STEPS[i].final && !this.target(STEPS[i])) i--;
+    if (i >= 0) { this.i = i; this.show(); }
+  }
+  end(silent) {
+    if (!this.el) return;
+    removeEventListener('resize', this.onResize); removeEventListener('keydown', this.onKey, true);
+    this.el.remove(); this.el = null;
     this.app.state.toured = true; this.app.save();
+    if (!silent && this.fromHome) this.app.home?.show();
   }
 }
