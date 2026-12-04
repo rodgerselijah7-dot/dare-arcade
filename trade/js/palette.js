@@ -49,6 +49,7 @@ export class Palette {
     const pr = A.state.prefs;
     const toggle = (k, label, after) => add('Settings', `${pr[k] ? 'Turn off' : 'Turn on'}: ${label}`, () => { pr[k] = !pr[k]; A.save(); after?.(); ui.toast(`${label}: ${pr[k] ? 'on' : 'off'}`, 'info', 1500); ui.renderTicket(); }, { kw: 'toggle', ic: 'sliders' });
     for (const [m, n] of [['every', 'every entry'], ['first', 'first entry of each session'], ['off', 'off']]) add('Settings', `Pre-trade checklist: ${n}`, () => { pr.checklistMode = m; A.save(); ui.toast(`Checklist: ${n}`, 'info', 1500); }, { kw: 'checklist plan discipline toggle', ic: 'clipboard' });
+    add('Learn', 'Home screen', () => A.home.show(), { kw: 'home start dashboard resume continue', ic: 'home' });
     add('Learn', 'Take the guided tour', () => A.tour.start(), { kw: 'help tutorial walkthrough how to start onboarding', ic: 'help' });
     toggle('tilt', 'Tilt guard'); toggle('sound', 'Sounds'); toggle('hotkeys', 'Trading hotkeys'); toggle('enforceHours', 'Market hours');
     add('Settings', pr.demo ? 'Use live market data' : 'Switch to demo market', () => A.setDemo(!pr.demo), { kw: 'simulated offline live data', ic: 'sliders' });

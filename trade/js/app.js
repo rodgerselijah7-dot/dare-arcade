@@ -9,6 +9,7 @@ import { Academy } from './academy.js';
 import { Palette } from './palette.js';
 import { Sync } from './sync.js';
 import { Tour } from './tour.js';
+import { Home } from './home.js';
 
 const KEY = 'dare-trade:v1';
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -55,6 +56,7 @@ class App {
     this.palette = new Palette(this);
     this.sync = new Sync(this);
     this.tour = new Tour(this);
+    this.home = new Home(this);
   }
 
   get account() { return this.state.accounts.find(a => a.id === this.state.activeId) || this.state.accounts[0]; }
@@ -100,8 +102,10 @@ class App {
     window.addEventListener('beforeunload', () => this.save());
     document.addEventListener('keydown', e => this.hotkey(e));
     this.ui.refreshAll();
+    this.home.ready = true;
     if (/^#tour$/i.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); this.state.onboarded = true; setTimeout(() => this.tour.start(), 800); }
     else if (!this.state.onboarded) this.ui.welcome();
+    else this.home.show(); // every launch starts on the home screen; Resume returns to where you left off
   }
 
   save() {

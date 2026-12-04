@@ -524,7 +524,8 @@ body.academy-open #mnav { z-index: 50; }
   #top .tb { padding: 6px 6px; }
   .cmdbtn { border: 0; background: none; }
 }
-@media (max-width: 420px) { .brand { display: none; } }
+#homeBtn { display: none; }
+@media (max-width: 420px) { .brand { display: none; } #homeBtn { display: flex; } }
 
 /* light theme versions that keep contrast on white */
 [data-theme="light"] { --amber: #6d5ce8; --amber-rgb: 109,92,232; --on-accent: #ffffff; }
@@ -563,3 +564,30 @@ body.academy-open #mnav { z-index: 50; }
 .tour-btns { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
 .tour-btns .linkish { margin: 0 auto 0 0; width: auto; }
 @media (prefers-reduced-motion: reduce) { .tour-hole, .tour-card { transition: none; } }
+
+/* ---------- home screen (every launch) ---------- */
+.home { position: fixed; inset: 0; z-index: 49; background: var(--bg); display: none; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 28px) 18px calc(env(safe-area-inset-bottom) + 28px); }
+body.home-open .home { display: block; }
+body.home-open #mnav { z-index: 1; }
+.home-in { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.home-brand { text-align: center; }
+.home-brand .wlogo { font-weight: 900; letter-spacing: .14em; font-size: 30px; }
+.home-brand .wlogo span { color: var(--amber); margin-left: 6px; font-weight: 600; letter-spacing: .24em; font-size: 18px; }
+.home-brand .motto { margin: 4px 0 0; color: var(--muted); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; }
+.home-greet { margin: 6px 0 0; font-size: 18px; font-weight: 700; }
+.home-resume { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 18px; border-radius: 14px; background: rgba(var(--amber-rgb), .1); border: 1px solid rgba(var(--amber-rgb), .45); }
+.home-resume small { color: var(--amber); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.home-resume b { font-size: 20px; }
+.home-resume span { color: var(--muted); font-size: 13px; }
+.home-resume i { font-style: normal; margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; background: var(--amber); color: var(--on-accent); font-weight: 700; padding: 9px 18px; border-radius: 8px; }
+.home-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.home-stats div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.home-stats small { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-stats b { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.home-tiles button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.home-tiles button:hover, .home-resume:hover { border-color: var(--amber); }
+.home-tiles i { color: var(--amber); display: flex; }
+.home-tiles b { font-size: 14px; } .home-tiles small { color: var(--muted); font-size: 11px; }
+.home-foot { color: var(--muted); font-size: 11px; text-align: center; margin: 4px 0 0; }
+@media (max-width: 520px) { .home-stats { grid-template-columns: repeat(2, 1fr); } .home-tiles { grid-template-columns: repeat(2, 1fr); } }

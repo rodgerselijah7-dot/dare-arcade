@@ -35,6 +35,7 @@ export class Academy {
 
   open(tab = this.tab, arg) {
     this.tab = tab; this.arg = arg;
+    this.app.home?.track({ view: 'academy', tab, arg });
     const el = $('#academy');
     el.classList.add('open'); document.body.classList.add('academy-open');
     el.innerHTML = `<div class="ac-head"><b>DARE <span>ACADEMY</span></b><span class="ac-xp">${this.L.xp} XP</span><button class="ac-x" title="Close">${icon('x', 16)}</button></div>
@@ -47,7 +48,7 @@ export class Academy {
     this[`r_${tab}`](body, arg);
     body.scrollTop = 0;
   }
-  close() { $('#academy').classList.remove('open'); document.body.classList.remove('academy-open'); if (document.body.dataset.view === 'academy') this.app.ui.setView('chart'); this.app.ui.refreshAll(); }
+  close() { $('#academy').classList.remove('open'); document.body.classList.remove('academy-open'); if (document.body.dataset.view === 'academy') this.app.ui.setView('chart'); else this.app.home?.track({ view: document.body.dataset.view || 'chart' }); this.app.ui.refreshAll(); }
   rerender() { if ($('#academy').classList.contains('open')) this.open(this.tab, this.arg); }
 
   go(action) {

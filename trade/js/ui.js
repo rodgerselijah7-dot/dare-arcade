@@ -51,6 +51,8 @@ export class UI {
     $$('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
     this.renderTop(); this.renderTools(); this.renderTicket();
     $('#cmdBtn').onclick = () => this.palette();
+    const br = $('#top .brand'); if (br) { br.style.cursor = 'pointer'; br.title = 'Home'; br.onclick = () => this.app.home.show(); }
+    $('#homeBtn').onclick = () => this.app.home.show();
     $('#inboxBtn').onclick = () => this.inbox();
     $('#drawToggle').onclick = () => { document.body.classList.toggle('show-tools'); $('#drawToggle').classList.toggle('on', document.body.classList.contains('show-tools')); setTimeout(() => window.dispatchEvent(new Event('resize')), 30); };
     $('#cmd').addEventListener('pointerdown', (e) => { if (e.target.id === 'cmd') this.closePalette(); });
@@ -78,6 +80,7 @@ export class UI {
     if (v === 'watch' && innerWidth < 900) this.setSideTab('watch');
     if (v === 'more') this.settings();
     if (v === 'academy') this.app.academy.open();
+    if (v !== 'more' && v !== 'academy') this.app.home?.track({ view: v });
     setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
   }
   setSideTab(t) {
