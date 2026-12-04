@@ -412,4 +412,20 @@ const app = new App();
 window.dareTrade = app;
 app.start();
 
+// Auto-update: when a new version is deployed, reload into it (the home screen's Resume brings you back).
+const BUILD = '2026.12.03-4';
+async function checkUpdate() {
+  try {
+    if (document.hidden || window.dareTrade?.replay) return;
+    const r = await fetch('version.json', { cache: 'no-store' }); if (!r.ok) return;
+    const { v } = await r.json();
+    if (!v || v === BUILD) return;
+    const last = +sessionStorage.getItem('dt-upd') || 0; if (Date.now() - last < 60000) return; // never loop
+    sessionStorage.setItem('dt-upd', Date.now());
+    window.dareTrade?.save?.();
+    const reg = await navigator.serviceWorker?.getRegistration?.(); await reg?.update?.().catch(() => {});
+    location.reload();
+  } catch { }
+}
+if (location.protocol === 'https:') { setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 600000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); }); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
