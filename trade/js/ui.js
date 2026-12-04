@@ -878,7 +878,8 @@ export class UI {
   closePalette() { this.app.palette.close(); }
   keysHTML() {
     const rows = [['Ctrl + K  or  /', 'Search everything: symbols, actions, indicators, lessons, terms'], ['Search “tour”', 'Replay the guided tour'], ['Shift + B / S', 'Market buy / sell (ticket qty)'], ['Shift + F', 'Flatten current symbol'], ['Shift + R', 'Reverse position'], ['Shift + C', 'Cancel all orders on symbol'], ['1 – 7', 'Timeframe 1m → 1D'], ['Type any letter', 'Jump to a symbol'], ['Alt + I', 'Alerts & activity inbox'], ['Alt + T / Y / H / V', 'Trend line / ray / horizontal / vertical'], ['Alt + R / F / M / N', 'Rectangle / Fib / measure / note'], ['Alt + L / S', 'Long / short position tool'], ['Alt + A', 'Alert at last price'], ['Del', 'Delete selected drawing'], ['Esc', 'Cursor / close'], ['Space / →', 'Replay play-pause / step'], ['Right-click or long-press chart', 'Trade, alert or draw at that price'], ['Drag order or alert lines', 'Move the order / alert'], ['Double-click position tool', 'Send entry, target and stop to ticket']];
-    return `<table class="keys">${rows.map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}</table>
+    setTimeout(() => { const t = document.getElementById('replayTour'); if (t) t.onclick = () => { this.closeModal(); setTimeout(() => this.app.tour.start(), 250); }; });
+    return `<button class="btn sm primary-s" id="replayTour" style="margin-bottom:10px">Replay the guided tour</button><table class="keys">${rows.map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}</table>
       <p class="muted">DARE Trade is a practice simulator. Prices are real (or simulated in demo mode); money and orders are not. Nothing here is investment advice.</p>`;
   }
 

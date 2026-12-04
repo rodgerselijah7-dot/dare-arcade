@@ -100,7 +100,8 @@ class App {
     window.addEventListener('beforeunload', () => this.save());
     document.addEventListener('keydown', e => this.hotkey(e));
     this.ui.refreshAll();
-    if (!this.state.onboarded) this.ui.welcome();
+    if (/^#tour$/i.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); this.state.onboarded = true; setTimeout(() => this.tour.start(), 800); }
+    else if (!this.state.onboarded) this.ui.welcome();
   }
 
   save() {
