@@ -225,7 +225,7 @@ export class UI {
       this.tape.length ? this.tape.map((t, i) => {
         const side = t.side || (i < this.tape.length - 1 ? (t.price >= this.tape[i + 1].price ? 'buy' : 'sell') : 'buy');
         // Coinbase reports maker side; taker side is the opposite
-        const taker = isCrypto(t.symbol) && t.side ? (t.side === 'buy' ? 'sell' : 'buy') : side;
+        const taker = t.taker ? (t.side || side) : isCrypto(t.symbol) && t.side ? (t.side === 'buy' ? 'sell' : 'buy') : side;
         return `<div class="trow ${taker === 'buy' ? 'up' : 'down'} ${t.size >= big && this.tape.length > 10 ? 'big' : ''}"><span>${new Date(t.time * 1000).toLocaleTimeString()}</span><span>${fmtPrice(t.price)}</span><span>${qtyFmt(t.size)}</span></div>`;
       }).join('') : '<div class="empty">Waiting for trades…</div>');
   }
@@ -326,6 +326,9 @@ export class UI {
     tags.push(`<span class="rtag">${T(a.settings.accountType === 'cash' ? 'cash-account' : 'margin-account', a.settings.accountType === 'cash' ? 'Cash acct' : `Margin ${a.settings.leverage}×`)}</span>`);
     if (!isCrypto(sym) && a.settings.accountType === 'margin' && this.app.state.prefs.pdtRule && e.equity() < 25000) tags.push(`<span class="rtag ${R.dayTradesUsed(a) >= 3 ? 'warn' : ''}">${T('pdt', `Day trades ${Math.max(0, 3 - R.dayTradesUsed(a))}/3 left`)}</span>`);
     if (a.settings.accountType === 'cash' && e.unsettledCash() > 0) tags.push(`<span class="rtag">${T('settlement', `${money(e.unsettledCash())} unsettled`)}</span>`);
+    const pos = a.positions[sym];
+    if (!isCrypto(sym) && a.settings.accountType === 'margin' && (this.t.side === 'sell' || pos?.qty < 0)) tags.push(`<span class="rtag ${e.borrowRate(sym) > 5 ? 'warn' : ''}">${T('short-selling', `Borrow ${e.borrowRate(sym)}%/yr${e.borrowRate(sym) > 5 ? ' · hard to borrow' : ''}`)}</span>`);
+    if (a.settings.accountType === 'margin' && Object.keys(a.positions).length) { const m = e.maintenance(), q = e.equity(); if (m > 0) tags.push(`<span class="rtag ${q < m * 1.25 ? 'warn' : ''}">${T('margin-call', `Margin ${(q / m * 100).toFixed(0)}% of maint.`)}</span>`); }
     if (!isCrypto(sym) && R.ssr(sym)) tags.push(`<span class="rtag warn">${T('ssr', 'SSR active')}</span>`);
     if (R.halted(sym)) tags.push(`<span class="rtag warn">${T('halt', 'HALTED')}</span>`);
     if (a.discipline?.cooldownUntil > Date.now()) tags.push(`<span class="rtag warn">${T('tilt', `Cooldown ${Math.ceil((a.discipline.cooldownUntil - Date.now()) / 60000)}m`)}</span>`);
@@ -420,10 +423,14 @@ export class UI {
   }
   // Routes every new entry through the pre-trade checklist when it's on. Returns the order to send, or null.
   async gate(o) {
-    if (!this.app.state.prefs.checklist || !this.isOpening(o)) return o;
+    const mode = this.app.state.prefs.checklistMode || 'every';
+    if (mode === 'off' || !this.isOpening(o)) return o;
+    const sess = (this.app.activeEngine.a.sessions ||= {})[dayKey(Date.now())] ||= {};
+    if (mode === 'first' && sess.checklistDone) return o;
     const plan = await this.checklist(o);
     if (plan === null) return null;
     if (plan) {
+      sess.checklistDone = true; this.lastPlan = { setup: plan.setup, mood: plan.mood };
       o.plan = { ...(o.plan || {}), ...plan };
       if (plan.stop && !o.stopLoss && o.type !== 'trailing_stop') { o.stopLoss = plan.stop; if (plan.target) o.takeProfit = plan.target; }
     }
@@ -439,8 +446,8 @@ export class UI {
       let done = false; const finish = (v) => { if (done) return; done = true; this._onModalClose = null; this.closeModal(); resolve(v); };
       this.modal(`Pre-trade checklist · ${o.side === 'buy' ? 'Buy' : 'Sell'} ${qtyFmt(o.qty)} ${esc(o.symbol)}`, `
         <p class="muted">If you can’t fill this out, you don’t have a trade yet. ${T('trading-plan', 'Why this matters')}</p>
-        <div class="form"><label>Setup<select id="cS">${names.map(n => `<option>${esc(n)}</option>`).join('')}</select></label>
-        <label>Mindset right now<select id="cM">${MOODS.map(m => `<option>${m}</option>`).join('')}</select></label>
+        <div class="form"><label>Setup<select id="cS">${names.map(n => `<option ${this.lastPlan?.setup === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+        <label>Mindset right now<select id="cM">${MOODS.map(m => `<option ${this.lastPlan?.mood === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
         <label class="full">Thesis — why here, why now?<input id="cT" placeholder="Reclaimed VWAP on volume; prior high is the target" maxlength="200"></label>
         <label>${T('stop-loss', 'Stop loss')}<input id="cStop" type="number" step="any" value="${stop0}"></label>
         <label>${T('take-profit', 'Target')}<input id="cTgt" type="number" step="any" value="${tgt0}"></label></div>
@@ -526,7 +533,7 @@ export class UI {
     if (!os.length) return `<div class="empty">No working orders. Drag order lines on the chart to move them.</div>`;
     return `<table><thead><tr><th>Symbol</th><th>Side</th><th>Type</th><th>Qty</th><th>Price</th><th>TIF</th><th>Notes</th><th></th></tr></thead><tbody>${os.map(o => {
       const price = o.type === 'trailing_stop' ? `${fmtPrice(o.stopPrice)} <small>(trail ${o.trailPercent ? o.trailPercent + '%' : '$' + o.trailAmount})</small>` : o.type === 'stop_limit' ? `${fmtPrice(o.stopPrice)} → ${fmtPrice(o.limitPrice)}` : fmtPrice(o.limitPrice ?? o.stopPrice);
-      return `<tr><td><a data-sym="${o.symbol}">${o.symbol}</a></td><td class="${o.side === 'buy' ? 'up' : 'down'}">${o.side}</td><td>${o.type.replace('_', ' ')}${o.triggered ? ' (triggered)' : ''}</td><td>${qtyFmt(o.qty)}</td><td>${price}</td><td>${o.tif.toUpperCase()}</td><td>${esc(o.label || '')}${o.takeProfit || o.stopLoss ? ` <small>TP ${fmtPrice(o.takeProfit)} / SL ${fmtPrice(o.stopLoss)}</small>` : ''}</td>
+      return `<tr><td><a data-sym="${o.symbol}">${o.symbol}</a></td><td class="${o.side === 'buy' ? 'up' : 'down'}">${o.side}</td><td>${o.type.replace('_', ' ')}${o.triggered ? ' (triggered)' : ''}</td><td>${o.filledQty && !o.parentId ? `<span class="partial">${qtyFmt(o.filledQty)} / </span>` : ''}${qtyFmt(o.qty)}</td><td>${price}</td><td>${o.tif.toUpperCase()}</td><td>${esc(o.label || '')}${o.takeProfit || o.stopLoss ? ` <small>TP ${fmtPrice(o.takeProfit)} / SL ${fmtPrice(o.stopLoss)}</small>` : ''}</td>
         <td class="acts">${o.type !== 'market' ? `<button data-edit="${o.id}">Edit</button>` : ''}<button data-cancel="${o.id}">Cancel</button></td></tr>`;
     }).join('')}</tbody></table><div class="tfoot"><button class="btn sm" data-cancelall>Cancel all</button></div>`;
   }
@@ -762,7 +769,7 @@ export class UI {
   settings(sec = this.setSec || 'account') {
     const st = this.app.state, a = this.app.account, s = a.settings, pr = st.prefs;
     this.modal('Settings', `<nav class="stabs"><button data-st="account">Accounts</button><button data-st="trading">Trading</button><button data-st="rules">Rules & discipline</button><button data-st="display">Display</button><button data-st="data">Data</button><button data-st="backup">Backup</button><button data-st="keys">Shortcuts</button></nav>
-      <section class="ssec" data-sec="account"><h4>Accounts</h4>
+      <section class="ssec" data-sec="account"><h4>Sync across devices</h4><div id="syncBox" class="card sync"></div><h4>Accounts</h4>
       <div class="accts">${st.accounts.map(x => `<div class="acc ${x.id === a.id ? 'on' : ''}"><b>${esc(x.name)}</b><small>start ${money(x.settings.startingBalance)} · ${x.trades.length} trades</small>
         ${x.id === a.id ? '<span class="tag">active</span>' : `<button data-sw="${x.id}">Switch</button>`}<button data-rs="${x.id}">Reset</button>${st.accounts.length > 1 ? `<button data-del="${x.id}">Delete</button>` : ''}</div>`).join('')}</div>
       <div class="form inline"><label>New account name<input id="nN" placeholder="Small account challenge"></label><label>Starting balance<input id="nB" type="number" value="25000"></label><button class="btn" id="nGo">Create</button></div>
@@ -778,6 +785,11 @@ export class UI {
         <label>Max position size (% equity, 0 = off)<input data-s="maxPositionPct" type="number" step="1" value="${s.maxPositionPct}"></label>
         <label>${T('margin-account', 'Account type ⓘ')}<select data-s="accountType"><option value="margin" ${s.accountType === 'margin' ? 'selected' : ''}>Margin (leverage, shorting, PDT rule)</option><option value="cash" ${s.accountType === 'cash' ? 'selected' : ''}>Cash (no shorting, T+1 settlement)</option></select></label>
         <label>${T('slippage', 'Fill model ⓘ')}<select data-s="fillModel"><option value="realistic" ${s.fillModel === 'realistic' ? 'selected' : ''}>Realistic — spread, book depth, queue</option><option value="basic" ${s.fillModel === 'basic' ? 'selected' : ''}>Basic — fill at last price</option></select></label>
+        <label>${T('margin-call', 'Maintenance margin, longs (%) ⓘ')}<input data-s="maintLongPct" type="number" step="5" min="10" value="${s.maintLongPct ?? 25}"></label>
+        <label>Maintenance margin, shorts (%)<input data-s="maintShortPct" type="number" step="5" min="10" value="${s.maintShortPct ?? 30}"></label>
+        <label>${T('short-selling', 'Borrow fee, easy to borrow (%/yr) ⓘ')}<input data-s="borrowRate" type="number" step="0.1" min="0" value="${s.borrowRate ?? 0.3}"></label>
+        <label>Borrow fee, hard to borrow (%/yr)<input data-s="htbRate" type="number" step="1" min="0" value="${s.htbRate ?? 30}"></label>
+        <label class="chk"><input type="checkbox" data-s="partialFills" ${s.partialFills !== false ? 'checked' : ''}> ${T('partial-fill', 'Partial fills (realistic mode)')}</label>
         <label>${T('one-percent-rule', 'Max risk per trade (%) ⓘ')}<input data-s="maxRiskPct" type="number" step="0.25" min="0.1" value="${s.maxRiskPct ?? 2}"></label>
         <label class="chk"><input type="checkbox" data-s="allowShort" ${s.allowShort ? 'checked' : ''}> Allow short selling</label>
       </div>
@@ -787,7 +799,7 @@ export class UI {
         <label class="chk"><input type="checkbox" data-p="pdtRule" ${pr.pdtRule ? 'checked' : ''}> ${T('pdt', 'Pattern day trader rule')}</label>
         <label class="chk"><input type="checkbox" data-p="ssrRule" ${pr.ssrRule ? 'checked' : ''}> ${T('ssr', 'Short-sale restriction')}</label>
         <label class="chk"><input type="checkbox" data-p="halts" ${pr.halts ? 'checked' : ''}> ${T('luld', 'Volatility halts (LULD)')}</label>
-        <label class="chk"><input type="checkbox" data-p="checklist" ${pr.checklist ? 'checked' : ''}> ${T('trading-plan', 'Pre-trade checklist on every entry')}</label>
+        <label>${T('trading-plan', 'Pre-trade checklist ⓘ')}<select data-p="checklistMode"><option value="every" ${pr.checklistMode === 'every' ? 'selected' : ''}>Every entry</option><option value="first" ${pr.checklistMode === 'first' ? 'selected' : ''}>First entry of each session</option><option value="off" ${pr.checklistMode === 'off' ? 'selected' : ''}>Off</option></select></label>
         <label class="chk"><input type="checkbox" data-p="tilt" ${pr.tilt ? 'checked' : ''}> ${T('tilt', 'Tilt guard (cooldown after losses)')}</label>
         <label>Losses in a row before cooldown<input data-p="tiltLosses" type="number" min="2" max="10" value="${pr.tiltLosses}"></label>
         <label>Cooldown length (min)<input data-p="tiltCooldown" type="number" min="1" max="240" value="${pr.tiltCooldown}"></label>
@@ -812,6 +824,7 @@ export class UI {
       </section><section class="ssec" data-sec="backup"><h4>Backup</h4>
       <div class="presets"><button id="bExp">Export backup</button><button id="bImp">Import backup</button><button id="bWipe" class="danger">Erase everything</button><input type="file" id="bFile" accept="application/json" hidden></div>
     </section><section class="ssec" data-sec="keys">${this.keysHTML()}</section>`, (b) => {
+      this.renderSyncStatus();
       const show = (id) => { this.setSec = id; $$('.stabs button', b).forEach(x => x.classList.toggle('on', x.dataset.st === id)); $$('.ssec', b).forEach(x => x.classList.toggle('on', x.dataset.sec === id)); b.scrollTop = 0; };
       $$('.stabs button', b).forEach(x => x.onclick = () => show(x.dataset.st)); show(sec);
       $$('[data-s]', b).forEach(i => i.onchange = () => { s[i.dataset.s] = i.type === 'checkbox' ? i.checked : i.tagName === 'SELECT' ? i.value : +i.value; if (i.dataset.s === 'accountType' && i.value === 'cash') { s.leverage = 1; s.allowShort = false; } this.app.save(); this.refreshAll(); this.renderTicket(); });
@@ -832,16 +845,39 @@ export class UI {
       $('#demo', b).onchange = (e) => { this.app.setDemo(e.target.checked); this.renderStatus(this.app.market.status); };
       $('#bExp', b).onclick = () => this.download(`dare-trade-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(st), 'application/json');
       $('#bImp', b).onclick = () => $('#bFile', b).click();
-      $('#bFile', b).onchange = async (e) => { try { const j = JSON.parse(await e.target.files[0].text()); if (!j.accounts) throw 0; localStorage.setItem('dare-trade:v1', JSON.stringify(j)); location.reload(); } catch { this.toast('That file isn\'t a DARE Trade backup', 'warn'); } };
-      $('#bWipe', b).onclick = async () => { if (await this.ask('Erase all accounts, drawings, alerts and settings on this device?', { danger: true, ok: 'Erase everything' })) { localStorage.removeItem('dare-trade:v1'); location.reload(); } };
+      $('#bFile', b).onchange = async (e) => { try { const j = JSON.parse(await e.target.files[0].text()); if (!j.accounts) throw 0; this.app.frozen = true; localStorage.setItem('dare-trade:v1', JSON.stringify(j)); location.reload(); } catch { this.toast('That file isn\'t a DARE Trade backup', 'warn'); } };
+      $('#bWipe', b).onclick = async () => { if (await this.ask('Erase all accounts, drawings, alerts and settings on this device?', { danger: true, ok: 'Erase everything' })) { this.app.frozen = true; localStorage.removeItem('dare-trade:v1'); location.reload(); } };
     }, 'wide');
   }
 
   help() { this.settings('keys'); }
+  renderSyncStatus() {
+    const el = $('#syncBox'); if (!el) return;
+    const S = this.app.sync, s = S.s;
+    if (!S.on) {
+      el.innerHTML = `<p>Keep your accounts, journal, drawings, alerts and Academy progress the same on your phone and computer. No email or password: you get a private sync code.</p>
+        <div class="qbtns"><button class="btn sm primary-s" data-son>Turn on sync</button></div>
+        <div class="numrow"><input id="syncIn" placeholder="Have a code? XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters"><button class="btn sm" data-slink>Link this device</button></div>`;
+      $('[data-son]', el).onclick = async () => { try { await S.enable(); this.toast('Sync is on. Use your code to link your other devices.', 'info'); } catch (e) { S.disable(); this.toast(e.message, 'warn'); } this.renderSyncStatus(); };
+      $('[data-slink]', el).onclick = async () => { try { await S.link($('#syncIn', el).value); } catch (e) { this.toast(e.message, 'warn'); } };
+      return;
+    }
+    el.innerHTML = `<p>Sync is <b class="up">on</b>${s.syncedAt ? ` · last synced ${new Date(s.syncedAt).toLocaleString()}${s.lastDevice ? ` from ${esc(s.lastDevice)}` : ''}` : ''}${s.error ? ` · <span class="down">${esc(s.error)}</span>` : ''}</p>
+      <p>Your private sync code — anyone with it can see and change your DARE Trade data, so keep it to yourself:</p>
+      <div class="scode"><code id="scode">${'•'.repeat(4)}-${'•'.repeat(4)}-${'•'.repeat(4)}-${'•'.repeat(4)}-${esc(s.code.slice(-4))}</code><button class="btn sm" data-reveal>Show</button><button class="btn sm" data-copy>Copy code</button><button class="btn sm" data-clink>Copy link for my other device</button></div>
+      <p class="muted small">On your other device open DARE Trade → Settings → Accounts → Link this device, or open the copied link there.</p>
+      <div class="qbtns"><button class="btn sm" data-snow>Sync now</button><button class="btn sm danger" data-soff>Turn off on this device</button></div>`;
+    const copy = async (t, msg) => { try { await navigator.clipboard.writeText(t); this.toast(msg, 'info', 1800); } catch { this.ask('Copy this:', { input: true, value: t, ok: 'Done' }); } };
+    $('[data-reveal]', el).onclick = (e) => { $('#scode', el).textContent = s.code; e.target.remove(); };
+    $('[data-copy]', el).onclick = () => copy(s.code, 'Sync code copied');
+    $('[data-clink]', el).onclick = () => copy(S.shareLink(), 'Link copied — open it on your other device');
+    $('[data-snow]', el).onclick = async () => { s.lastHash = null; await S.tick(true); await S.check(); this.renderSyncStatus(); this.toast('Synced', 'info', 1200); };
+    $('[data-soff]', el).onclick = async () => { if (await this.ask('Turn off sync on this device? Your data stays here and on the server; you can link again with the code.', { ok: 'Turn off' })) { S.disable(); this.renderSyncStatus(); } };
+  }
   palette(q, mode) { this.app.palette.open(q, mode); }
   closePalette() { this.app.palette.close(); }
   keysHTML() {
-    const rows = [['Ctrl + K  or  /', 'Search everything: symbols, actions, indicators, lessons, terms'], ['Shift + B / S', 'Market buy / sell (ticket qty)'], ['Shift + F', 'Flatten current symbol'], ['Shift + R', 'Reverse position'], ['Shift + C', 'Cancel all orders on symbol'], ['1 – 7', 'Timeframe 1m → 1D'], ['Type any letter', 'Jump to a symbol'], ['Alt + I', 'Alerts & activity inbox'], ['Alt + T / Y / H / V', 'Trend line / ray / horizontal / vertical'], ['Alt + R / F / M / N', 'Rectangle / Fib / measure / note'], ['Alt + L / S', 'Long / short position tool'], ['Alt + A', 'Alert at last price'], ['Del', 'Delete selected drawing'], ['Esc', 'Cursor / close'], ['Space / →', 'Replay play-pause / step'], ['Right-click or long-press chart', 'Trade, alert or draw at that price'], ['Drag order or alert lines', 'Move the order / alert'], ['Double-click position tool', 'Send entry, target and stop to ticket']];
+    const rows = [['Ctrl + K  or  /', 'Search everything: symbols, actions, indicators, lessons, terms'], ['Search “tour”', 'Replay the guided tour'], ['Shift + B / S', 'Market buy / sell (ticket qty)'], ['Shift + F', 'Flatten current symbol'], ['Shift + R', 'Reverse position'], ['Shift + C', 'Cancel all orders on symbol'], ['1 – 7', 'Timeframe 1m → 1D'], ['Type any letter', 'Jump to a symbol'], ['Alt + I', 'Alerts & activity inbox'], ['Alt + T / Y / H / V', 'Trend line / ray / horizontal / vertical'], ['Alt + R / F / M / N', 'Rectangle / Fib / measure / note'], ['Alt + L / S', 'Long / short position tool'], ['Alt + A', 'Alert at last price'], ['Del', 'Delete selected drawing'], ['Esc', 'Cursor / close'], ['Space / →', 'Replay play-pause / step'], ['Right-click or long-press chart', 'Trade, alert or draw at that price'], ['Drag order or alert lines', 'Move the order / alert'], ['Double-click position tool', 'Send entry, target and stop to ticket']];
     return `<table class="keys">${rows.map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')}</table>
       <p class="muted">DARE Trade is a practice simulator. Prices are real (or simulated in demo mode); money and orders are not. Nothing here is investment advice.</p>`;
   }
@@ -850,7 +886,7 @@ export class UI {
     this.modal('Welcome to DARE Trade', `<div class="welcome"><div class="wlogo">DARE<span>TRADE</span></div><p class="motto">Desired Ambitions Requires Execution</p>
       <p>You've got <b>${money(this.app.account.settings.startingBalance)}</b> in paper money. Prices are live, your money is not — practice without risk.</p>
       <ul><li><b>Trade</b> from the ticket, right-click / long-press the chart, or hotkeys.</li><li><b>Draw</b> trend lines, fibs and risk/reward tools from the left toolbar.</li><li><b>Replay</b> past price action bar-by-bar and trade it like it's live.</li><li><b>Journal</b> every closed trade and study your stats in Portfolio → Performance.</li></ul>
-      <button class="btn primary" id="wGo">Let's go</button></div>`, (b) => { $('#wGo', b).onclick = () => { this.app.state.onboarded = true; this.app.save(); this.closeModal(); }; });
+      <button class="btn primary" id="wGo">Let's go</button></div>`, (b) => { $('#wGo', b).onclick = () => { this.app.state.onboarded = true; this.app.save(); this.closeModal(); if (!this.app.state.toured) setTimeout(() => this.app.tour.start(), 300); }; });
   }
 
   // ================= replay bar =================

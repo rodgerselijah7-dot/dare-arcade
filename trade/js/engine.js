@@ -17,7 +17,15 @@ export const DEFAULT_SETTINGS = {
   accountType: 'margin',     // 'margin' (leverage, shorting, PDT rule) | 'cash' (no shorting, T+1 settlement)
   fillModel: 'realistic',    // 'realistic' = cross the spread, size impact, limit queue | 'basic' = fill at last price
   maxRiskPct: 2,             // planned risk per trade the coach holds you to (% of equity)
+  maintLongPct: 25,          // maintenance margin on long stock (% of position value) — FINRA minimum
+  maintShortPct: 30,         // maintenance margin on short stock
+  borrowRate: 0.3,           // annual % fee to borrow easy-to-borrow shares for shorts
+  htbRate: 30,               // annual % fee for hard-to-borrow shares
+  partialFills: true,        // realistic mode: limit orders fill in pieces as volume trades at your price
 };
+
+// Heavily shorted names brokers usually mark hard-to-borrow (higher borrow fee)
+export const HARD_TO_BORROW = new Set(['GME', 'AMC', 'MSTR', 'CVNA', 'UPST', 'BYND', 'RIVN', 'LCID', 'SMCI', 'COIN', 'PLUG', 'NKLA']);
 
 export function newAccount(name = 'Main', settings = {}) {
   const s = { ...DEFAULT_SETTINGS, ...settings };
@@ -60,6 +68,7 @@ export class Engine {
     this.guard = null;        // (order, ctx) => error string | null  — market rules, challenges, tilt
     this.canFill = null;      // (order) => bool — e.g. market closed
     this.instant = () => true; // (sym) => settles instantly? (crypto yes, stocks T+1)
+    account.settings = { ...DEFAULT_SETTINGS, ...account.settings };
     for (const k of ['unsettled', 'episodes', 'sessions']) account[k] ||= k === 'unsettled' ? [] : {};
     account.discipline ||= { consecLosses: 0, cooldownUntil: 0, lastLossAt: 0, lastLossSize: 0 };
     account.pdt ||= { restrictedUntil: 0 };
@@ -84,7 +93,50 @@ export class Engine {
   dayPnL() { this.rollDay(); return this.equity() - this.a.dayStart.equity; }
   rollDay() {
     const k = dayKey(Date.now());
+    this.accrueBorrow();
     if (this.a.dayStart.date !== k) this.a.dayStart = { date: k, equity: this.equity() };
+  }
+
+  // ---------- margin ----------
+  maintenance() {
+    const s = this.a.settings;
+    return Object.entries(this.a.positions).reduce((m, [k, p]) => m + Math.abs(p.qty * this.mark(k)) * (p.qty > 0 ? s.maintLongPct : s.maintShortPct) / 100, 0);
+  }
+  // Margin call: equity below maintenance → the broker liquidates positions (largest first) to restore it.
+  checkMargin(ts = Date.now()) {
+    if (this.a.settings.accountType !== 'margin' || this._liquidating) return;
+    const ps = Object.keys(this.a.positions); if (!ps.length) { this.a.marginWarned = false; return; }
+    const eq = this.equity(), req = this.maintenance();
+    if (eq < req) {
+      this._liquidating = true;
+      try {
+        const order = ps.sort((x, y) => Math.abs(this.a.positions[y].qty * this.mark(y)) - Math.abs(this.a.positions[x].qty * this.mark(x)));
+        this.emit('margin', { type: 'liquidation', equity: eq, requirement: req });
+        for (const sym of order) {
+          if (this.equity() >= this.maintenance() * 1.1) break;
+          const p = this.a.positions[sym]; if (!p) continue;
+          this.cancelAll(sym, 'Margin call');
+          this.placeOrder({ symbol: sym, side: p.qty > 0 ? 'sell' : 'buy', qty: Math.abs(p.qty), type: 'market', reduceOnly: true, label: 'Margin call liquidation' });
+        }
+        (this.a.marginCalls ||= []).unshift({ t: ts, equity: eq, requirement: req });
+      } finally { this._liquidating = false; }
+    } else if (eq < req * 1.25) {
+      if (!this.a.marginWarned) { this.a.marginWarned = true; this.emit('margin', { type: 'warning', equity: eq, requirement: req }); }
+    } else this.a.marginWarned = false;
+  }
+
+  // ---------- short borrow fees (accrue daily on short stock positions) ----------
+  borrowRate(sym) { const s = this.a.settings; return HARD_TO_BORROW.has(sym) ? s.htbRate : s.borrowRate; }
+  accrueBorrow(now = Date.now()) {
+    const last = this.a.lastAccrual || now; this.a.lastAccrual = now;
+    const days = (now - last) / 864e5; if (days < 1 / 24) { if (!this.a.lastAccrual) this.a.lastAccrual = now; return; }
+    let total = 0;
+    for (const [sym, p] of Object.entries(this.a.positions)) {
+      if (p.qty >= 0 || this.instant(sym)) continue;
+      const fee = Math.abs(p.qty * this.mark(sym)) * this.borrowRate(sym) / 100 / 360 * days;
+      p.fees += fee; total += fee;
+    }
+    if (total > 0) { this.a.cash -= total; this.a.borrowFees = (this.a.borrowFees || 0) + total; this.emit('fee', { kind: 'borrow', amount: total }); }
   }
 
   // ---------- orders ----------
@@ -165,7 +217,7 @@ export class Engine {
     const i = this.a.orders.findIndex(o => o.id === id);
     if (i < 0) return false;
     const [o] = this.a.orders.splice(i, 1);
-    o.status = 'cancelled'; o.reason = reason; o.closedAt = Date.now();
+    o.status = 'cancelled'; o.reason = o.filledQty ? `${reason} — ${+o.filledQty.toFixed(6)} of ${+o.qty.toFixed(6)} had filled` : reason; o.closedAt = Date.now();
     this.log(o); this.emit('cancel', o);
     return true;
   }
@@ -209,6 +261,7 @@ export class Engine {
     if (!(price > 0)) return;
     this.prices[sym] = price;
     this.evaluate(sym, price, ts, size);
+    if (this.a.positions[sym]) this.checkMargin(ts);
   }
 
   // high/low aware evaluation (used by replay so intrabar levels fill correctly)
@@ -226,9 +279,9 @@ export class Engine {
       for (const o of [...this.a.orders]) {
         if (o.symbol !== sym || o.status !== 'working' || o.parentId && !o.active) continue;
         if (this.canFill && !this.canFill(o)) continue;
-        const fillPx = this.check(o, px, size);
+        const r = this.check(o, px, size);
         size = 0; // a trade's volume only counts once toward queue position
-        if (fillPx != null) { this.execute(o, fillPx, ts); progressed = true; }
+        if (r != null) { const f = typeof r === 'number' ? { px: r } : r; this.execute(o, f.px, ts, f.qty); progressed = o.status !== 'working'; }
       }
     }
   }
@@ -269,11 +322,18 @@ export class Engine {
       o.queueAhead = lvl ? lvl[1] : o.qty * (0.5 + Math.random());
       o.queueFilled = 0;
     }
-    if (buy ? px < L - eps : px > L + eps) return L;            // traded through: definitely filled
+    if (buy ? px < L - eps : px > L + eps) return L;            // traded through: the rest fills
     if (Math.abs(px - L) <= eps) {                               // trading at our price: work through the queue
       o.queueFilled += size || 0;
       o.touches = (o.touches || 0) + 1;
-      if (o.queueFilled >= o.queueAhead || (!size && o.touches >= 6)) return L;
+      if (!size && o.touches >= 6) return L;
+      const past = o.queueFilled - o.queueAhead - (o.queueUsed || 0); // volume that reached us after the queue cleared
+      if (past > 1e-12) {
+        const left = o.qty - (o.filledQty || 0);
+        if (!this.a.settings.partialFills || past >= left) return L;
+        o.queueUsed = (o.queueUsed || 0) + past;
+        return { px: L, qty: past };
+      }
     }
     return null;
   }
@@ -306,10 +366,11 @@ export class Engine {
     return c > 0 ? Math.max(c, s.minCommission) : 0;
   }
 
-  execute(o, px, ts) {
+  execute(o, px, ts, part) {
     const sym = o.symbol;
+    const remaining = o.qty - (o.filledQty || 0);
     // reduce-only children may need trimming if the position shrank
-    let qty = o.qty;
+    let qty = part != null ? Math.min(part, remaining) : remaining;
     const pos = this.a.positions[sym];
     if (o.reduceOnly || o.parentId) {
       const cur = pos?.qty || 0;
@@ -330,20 +391,30 @@ export class Engine {
     this.a.fills.unshift(fill);
     if (this.a.fills.length > 5000) this.a.fills.length = 5000;
 
-    // finish order
-    this.a.orders = this.a.orders.filter(x => x.id !== o.id);
-    o.status = 'filled'; o.fillPrice = px; o.filledQty = qty; o.closedAt = ts;
-    this.log(o);
+    // record progress; the order stays working until fully filled
+    const prevFilled = o.filledQty || 0;
+    o.filledQty = round(prevFilled + qty);
+    o.fillPrice = prevFilled ? (o.fillPrice * prevFilled + px * qty) / o.filledQty : px;
+    fill.partial = o.filledQty < o.qty - 1e-10;
+    const done = !fill.partial || o.reduceOnly || o.parentId; // exits trimmed to the position are complete
+    if (done) {
+      this.a.orders = this.a.orders.filter(x => x.id !== o.id);
+      o.status = 'filled'; o.closedAt = ts;
+      this.log(o);
+      // OCO: cancel siblings
+      if (o.ocoId) for (const s of this.a.orders.filter(x => x.ocoId === o.ocoId && x.id !== o.id)) this.cancel(s.id, 'OCO sibling filled');
+    }
 
-    // OCO: cancel siblings
-    if (o.ocoId) for (const s of this.a.orders.filter(x => x.ocoId === o.ocoId && x.id !== o.id)) this.cancel(s.id, 'OCO sibling filled');
-
-    // bracket: arm children
+    // bracket: arm children on the first fill, grow them with each partial fill
     if ((o.takeProfit || o.stopLoss) && !o.parentId) {
-      const exitSide = o.side === 'buy' ? 'sell' : 'buy';
-      const oco = uid();
-      if (o.takeProfit) this.a.orders.push(this.child(o, { side: exitSide, type: 'limit', limitPrice: o.takeProfit, ocoId: oco, label: 'Take profit' }));
-      if (o.stopLoss) this.a.orders.push(this.child(o, { side: exitSide, type: 'stop', stopPrice: o.stopLoss, ocoId: oco, label: 'Stop loss' }));
+      const kids = this.a.orders.filter(x => x.parentId === o.id);
+      if (kids.length) kids.forEach(k => { k.qty = o.filledQty; });
+      else {
+        const exitSide = o.side === 'buy' ? 'sell' : 'buy';
+        const oco = uid();
+        if (o.takeProfit) this.a.orders.push(this.child(o, { side: exitSide, type: 'limit', limitPrice: o.takeProfit, ocoId: oco, label: 'Take profit' }));
+        if (o.stopLoss) this.a.orders.push(this.child(o, { side: exitSide, type: 'stop', stopPrice: o.stopLoss, ocoId: oco, label: 'Stop loss' }));
+      }
     }
     this.emit('fill', { fill, order: o, closed });
   }

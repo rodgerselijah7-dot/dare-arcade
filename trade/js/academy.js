@@ -22,7 +22,7 @@ export function isoWeek(d = new Date()) {
 }
 
 // grouped so the menu reads as a path: plan → learn → practice → review → connect
-const TABS = [['home', 'home', 'Home', ''], ['session', 'clipboard', 'Session plan', 'Plan & review'], ['coach', 'compass', 'Coach', 'Plan & review'], ['lessons', 'cap', 'Lessons', 'Learn'], ['setups', 'target', 'Setups', 'Learn'], ['glossary', 'book', 'Glossary', 'Learn'], ['calc', 'calc', 'Calculators', 'Learn'], ['drills', 'timer', 'Drills', 'Practice'], ['replay', 'replay', 'Replay Lab', 'Practice'], ['challenges', 'flag', 'Challenges', 'Practice'], ['community', 'users', 'Community', 'Connect']];
+const TABS = [['home', 'home', 'Home', ''], ['session', 'clipboard', 'Session plan', 'Plan & review'], ['coach', 'compass', 'Coach', 'Plan & review'], ['lessons', 'cap', 'Lessons', 'Learn'], ['setups', 'target', 'Setups', 'Learn'], ['glossary', 'book', 'Glossary', 'Learn'], ['calc', 'calc', 'Calculators', 'Learn'], ['drills', 'timer', 'Drills', 'Practice'], ['replay', 'replay', 'Replay Lab', 'Practice'], ['challenges', 'flag', 'Challenges', 'Practice'], ['classroom', 'cap', 'Classroom', 'Connect'], ['community', 'users', 'Community', 'Connect']];
 
 export class Academy {
   constructor(app) {
@@ -473,6 +473,103 @@ export class Academy {
       };
       render(j.notes);
     } catch (e) { this.app.ui.toast(e.message === 'offline' ? 'Community runs on the deployed site' : 'Code not found or expired', 'warn'); }
+  }
+
+  // ---------- Classroom (students & coaches) ----------
+  get sid() { return (this.L.sid ||= Array.from(crypto.getRandomValues(new Uint8Array(20)), b => 'abcdefghijkmnopqrstuvwxyz23456789'[b % 33]).join('')); }
+  async capi(payload, method = 'POST') {
+    const r = method === 'GET' ? await fetch('/api/trade?s=class&' + new URLSearchParams(payload)) : await fetch('/api/trade?s=class', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 503 || (r.status === 404 && !j.error)) throw new Error('Classrooms run on the deployed site');
+    if (!r.ok) throw new Error(j.error || 'Request failed');
+    return j;
+  }
+  summary() {
+    const a = this.app.state.accounts[0], s = stats(a), m = this.app.coach.mastery(a), e = this.app.coach.edge(a);
+    const days = [...new Set(a.trades.map(t => dayKey(t.closedAt)))].slice(0, 10);
+    const lessons = MODULES.flatMap(x => x.lessons);
+    const eq = a === this.app.engine.a ? this.app.engine.equity() : (a.equityCurve.at(-1)?.v ?? a.settings.startingBalance);
+    return {
+      name: this.app.state.prefs.name || 'Student', account: a.name, at: Date.now(), start: a.settings.startingBalance, equity: eq,
+      stats: { trades: s.trades, winRate: s.winRate, net: s.net, pf: s.profitFactor === Infinity ? 99 : s.profitFactor, exp: s.expectancy, dd: s.maxDrawdownPct, avgWin: s.avgWin, avgLoss: s.avgLoss },
+      mastery: { score: m.score, level: m.level, parts: m.parts.map(p => ({ k: p.k, v: Math.round(p.v) })) },
+      flags: e.flagCount, best: e.best && { g: e.best.g, k: e.best.k, exp: e.best.exp, n: e.best.n }, leak: e.leak && { g: e.leak.g, k: e.leak.k, exp: e.leak.exp, n: e.leak.n },
+      days: days.map(d => { const r = this.app.coach.reportCard(a, d); return { d, grade: r.grade, trades: r.trades, net: r.net, flags: r.flags }; }),
+      trades: a.trades.slice(0, 25).map(t => { const j = a.journal[t.id] || {}; return { sym: t.symbol, side: t.side, R: t.R != null ? +t.R.toFixed(2) : null, pnl: +t.pnl.toFixed(2), flags: (t.flags || []).map(f => f.label), setup: j.setup || t.plan?.setup || '', notes: (j.notes || '').slice(0, 200), at: t.closedAt }; }),
+      learning: { lessons: lessons.filter(l => this.L.done[l.id]).length, of: lessons.length, xp: this.L.xp, drills: this.L.drillBest },
+      challenge: a.challenge ? { name: CHALLENGES[a.challenge.type].name, status: a.challenge.status } : (this.app.state.accounts.find(x => x.challenge)?.challenge ? { name: CHALLENGES[this.app.state.accounts.find(x => x.challenge).challenge.type].name, status: this.app.state.accounts.find(x => x.challenge).challenge.status } : null),
+    };
+  }
+  reportSoon() { clearTimeout(this._rep); this._rep = setTimeout(() => this.reportAll(), 15000); }
+  async reportAll() {
+    const cls = this.L.classes || []; if (!cls.length) return;
+    const summary = this.summary();
+    for (const c of cls) { try { await this.capi({ op: 'report', code: c.code, sid: this.sid, summary }); c.lastReport = Date.now(); } catch {} }
+    this.app.save();
+  }
+  r_classroom(b) {
+    const L = this.L, cls = (L.classes ||= []), coaching = (L.coaching ||= []), name = this.app.state.prefs.name;
+    b.innerHTML = `<h2>Classroom</h2><p class="muted">For tutoring and coaching. Students join a class with a code and share their progress; the coach sees everyone in one dashboard and leaves notes. Paper trading only.</p>
+      <div class="card"><div class="form"><label>Your display name<input id="crName" value="${esc(name || '')}" maxlength="24" placeholder="First name"></label></div></div>
+      <div class="ac-2col"><div class="card"><h4>I’m a student</h4>
+        ${cls.length ? cls.map(c => `<div class="clsrow"><div><b>${esc(c.name)}</b><small>Coach ${esc(c.coachName)} · code ${esc(c.code)}${c.lastReport ? ` · progress shared ${new Date(c.lastReport).toLocaleString()}` : ''}</small></div><button class="btn sm" data-leave="${esc(c.code)}">Leave</button><div class="cnotes" id="cn-${esc(c.code)}"><small class="muted">Loading coach notes…</small></div></div>`).join('') : '<p class="muted">Not in a class yet.</p>'}
+        <div class="numrow"><input id="crJoin" placeholder="Class code (6 characters)" maxlength="6"><button class="btn sm primary-s" data-join>Join</button></div>
+        ${cls.length ? '<button class="btn sm" data-share>Share my progress now</button>' : ''}
+        <p class="muted small">Your coach sees your Mastery Score, stats, coaching flags, report cards, last 25 trades and journal notes from your main account. Nothing else.</p></div>
+      <div class="card"><h4>I’m a coach</h4>
+        ${coaching.length ? coaching.map(c => `<div class="clsrow"><div><b>${esc(c.name)}</b><small>Students join with code <b class="jcode">${esc(c.code)}</b></small></div><button class="btn sm primary-s" data-open="${esc(c.code)}">Open dashboard</button></div>`).join('') : '<p class="muted">No classes yet.</p>'}
+        <div class="numrow"><input id="crNew" placeholder="New class name, e.g. Founders Trading Lab" maxlength="40"><button class="btn sm" data-create>Create class</button></div>
+        <p class="muted small">Your coach key is stored on this device (and synced if sync is on). Without it the dashboard can’t be opened.</p></div></div>`;
+    const needName = () => { const n = $('#crName', b).value.trim(); if (!n) { this.app.ui.toast('Add your display name first', 'warn'); return null; } this.app.state.prefs.name = n; this.app.save(); return n; };
+    $('#crName', b).onchange = () => needName();
+    $('[data-join]', b).onclick = async () => {
+      const n = needName(); if (!n) return; const code = $('#crJoin', b).value.trim().toUpperCase();
+      try { const r = await this.capi({ op: 'join', code, sid: this.sid, name: n }); if (!cls.some(c => c.code === code)) cls.push({ code, name: r.name, coachName: r.coachName }); this.app.save(); await this.reportAll(); this.app.ui.toast(`Joined ${r.name}`, 'info'); this.rerender(); }
+      catch (e) { this.app.ui.toast(e.message, 'warn'); }
+    };
+    $$('[data-leave]', b).forEach(x => x.onclick = async () => { if (!(await this.app.ui.ask('Leave this class? Your coach will no longer see your progress.', { ok: 'Leave', danger: true }))) return; try { await this.capi({ op: 'leave', code: x.dataset.leave, sid: this.sid }); } catch {} L.classes = cls.filter(c => c.code !== x.dataset.leave); this.app.save(); this.rerender(); });
+    $('[data-share]', b)?.addEventListener('click', async () => { await this.reportAll(); this.app.ui.toast('Progress shared with your coach', 'info'); this.rerender(); });
+    $('[data-create]', b).onclick = async () => {
+      const n = needName(); if (!n) return; const cn = $('#crNew', b).value.trim(); if (!cn) return this.app.ui.toast('Name the class', 'warn');
+      try { const r = await this.capi({ op: 'create', name: cn, coachName: n }); coaching.push({ code: r.code, coachKey: r.coachKey, name: r.name }); this.app.save(); this.app.ui.toast(`Class created. Students join with code ${r.code}`, 'info', 8000); this.rerender(); }
+      catch (e) { this.app.ui.toast(e.message, 'warn'); }
+    };
+    $$('[data-open]', b).forEach(x => x.onclick = () => this.dashboard(coaching.find(c => c.code === x.dataset.open)));
+    for (const c of cls) this.capi({ op: 'mynotes', code: c.code, sid: this.sid }, 'GET').then(r => { const el = $(`#cn-${CSS.escape(c.code)}`, b); if (el) el.innerHTML = r.notes.length ? r.notes.slice().reverse().map(n => `<div class="cmt"><b>${esc(n.name)}</b> ${esc(n.text)} <small class="muted">${new Date(n.t).toLocaleDateString()}</small></div>`).join('') : '<small class="muted">No coach notes yet.</small>'; }).catch(e => { const el = $(`#cn-${CSS.escape(c.code)}`, b); if (el) el.innerHTML = `<small class="muted">${esc(e.message)}</small>`; });
+  }
+  async dashboard(c) {
+    const b = $('#acBody'); this.arg = c.code;
+    b.innerHTML = '<div class="empty">Loading class…</div>';
+    let d; try { d = await this.capi({ op: 'view', code: c.code, coachKey: c.coachKey }, 'GET'); } catch (e) { b.innerHTML = `<button class="back" data-back>← Classroom</button><div class="empty">${esc(e.message)}</div>`; $('[data-back]', b).onclick = () => this.open('classroom'); return; }
+    const ago = t => { if (!t) return '—'; const h = (Date.now() - t) / 36e5; return h < 1 ? 'within the hour' : h < 24 ? `${Math.round(h)}h ago` : `${Math.round(h / 24)}d ago`; };
+    const top = f => { const e = Object.entries(f || {}).sort((x, y) => y[1] - x[1])[0]; return e ? `${FLAGS[e[0]]?.label || e[0]} ×${e[1]}` : '—'; };
+    const rows = d.students.sort((x, y) => (y.summary?.mastery?.score || 0) - (x.summary?.mastery?.score || 0));
+    b.innerHTML = `<button class="back" data-back>← Classroom</button><h2>${esc(d.name)} <small class="muted">${rows.length} student${rows.length === 1 ? '' : 's'} · join code <b class="jcode">${esc(c.code)}</b></small></h2>
+      ${rows.length ? `<div class="card scroll"><table class="roster"><thead><tr><th>Student</th><th>${T('mastery-score', 'Mastery')}</th><th>Trades</th><th>Win %</th><th>Return</th><th>${T('expectancy', 'Exp.')}</th><th>Top mistake</th><th>Last day</th><th>Lessons</th><th>Updated</th></tr></thead><tbody>${rows.map(s => { const x = s.summary; return x ? `<tr class="click" data-sid="${esc(s.sid)}"><td><b>${esc(s.name)}</b>${s.notes ? ` <small class="muted">${s.notes} note${s.notes === 1 ? '' : 's'}</small>` : ''}</td><td><b>${x.mastery.score}</b> <small>${esc(x.mastery.level)}</small></td><td>${x.stats.trades}</td><td>${x.stats.winRate.toFixed(0)}%</td><td class="${cls(x.equity - x.start)}">${((x.equity - x.start) / x.start * 100).toFixed(2)}%</td><td class="${cls(x.stats.exp)}">${money(x.stats.exp, true)}</td><td>${esc(top(x.flags))}</td><td>${x.days[0] ? `<b class="grade g-${x.days[0].grade[0]}">${x.days[0].grade}</b>` : '—'}</td><td>${x.learning.lessons}/${x.learning.of}</td><td>${ago(x.at)}</td></tr>` : `<tr><td><b>${esc(s.name)}</b></td><td colspan="9" class="muted">Joined ${ago(s.joined)} — no progress shared yet</td></tr>`; }).join('')}</tbody></table></div>`
+        : `<div class="card center"><p>No students yet.</p><p>Share the join code <b class="jcode">${esc(c.code)}</b> — students enter it in Academy → Classroom.</p></div>`}`;
+    $('[data-back]', b).onclick = () => this.open('classroom');
+    $$('[data-sid]', b).forEach(r => r.onclick = () => this.student(c, d.students.find(s => s.sid === r.dataset.sid)));
+  }
+  async student(c, s) {
+    const x = s.summary, b = $('#acBody');
+    const box = (k, v, cl = '') => `<div class="sbox"><small>${k}</small><b class="${cl}">${v}</b></div>`;
+    const render = (notes) => {
+      b.innerHTML = `<button class="back" data-back>← Class dashboard</button><h2>${esc(s.name)} <small class="muted">${esc(x.account)} · updated ${new Date(x.at).toLocaleString()}</small></h2>
+        <div class="sgrid">${box('Mastery', `${x.mastery.score} · ${esc(x.mastery.level)}`)}${box('Return', ((x.equity - x.start) / x.start * 100).toFixed(2) + '%', cls(x.equity - x.start))}${box('Trades', x.stats.trades)}${box('Win rate', x.stats.winRate.toFixed(1) + '%')}${box('Profit factor', (+x.stats.pf).toFixed(2))}${box('Expectancy', money(x.stats.exp, true), cls(x.stats.exp))}${box('Max drawdown', x.stats.dd.toFixed(1) + '%')}${box('Lessons', `${x.learning.lessons}/${x.learning.of}`)}</div>
+        <div class="ac-2col"><div class="card"><h4>Mastery breakdown</h4>${x.mastery.parts.map(p => `<div class="mpart"><span>${esc(p.k)}</span><div class="bar"><i style="width:${p.v}%"></i></div><b>${p.v}</b></div>`).join('')}
+          ${x.best ? `<p><b class="up">Best:</b> ${esc(x.best.g)} → ${esc(x.best.k)} (${money(x.best.exp, true)}/trade, ${x.best.n})</p>` : ''}${x.leak && x.leak.k !== x.best?.k ? `<p><b class="down">Leak:</b> ${esc(x.leak.g)} → ${esc(x.leak.k)} (${money(x.leak.exp, true)}/trade, ${x.leak.n})</p>` : ''}
+          ${x.challenge ? `<p>Challenge: <b>${esc(x.challenge.name)}</b> — <span class="st-${x.challenge.status}">${x.challenge.status}</span></p>` : ''}</div>
+        <div class="card"><h4>Mistakes</h4>${Object.entries(x.flags || {}).sort((p, q) => q[1] - p[1]).map(([k, n]) => `<div class="mistake"><b>${n}×</b> ${esc(FLAGS[k]?.label || k)} ${FLAGS[k] ? T(FLAGS[k].term, 'ⓘ') : ''}</div>`).join('') || '<p class="up">No flags.</p>'}
+          <h4>Recent days</h4>${x.days.map(dd => `<div class="pday"><b class="grade g-${dd.grade[0]}">${dd.grade}</b><span>${esc(dd.d)}</span><span class="${cls(dd.net)}">${money(dd.net, true)}</span><small>${dd.trades} trades · ${dd.flags} flags</small></div>`).join('') || '<p class="muted">No trading days yet.</p>'}</div></div>
+        <div class="card"><h4>Coach notes to ${esc(s.name)}</h4>${notes.map(n => `<div class="cmt"><b>${esc(n.name)}</b> ${esc(n.text)} <small class="muted">${new Date(n.t).toLocaleDateString()}</small></div>`).join('') || '<p class="muted">No notes yet. They show up in the student’s Classroom tab.</p>'}
+          <div class="numrow"><input id="cnText" placeholder="e.g. Great patience on the VWAP reclaims. Cut size in half after two losses." maxlength="1000"><button class="btn sm primary-s" id="cnGo">Send note</button></div></div>
+        <div class="card scroll"><h4>Last ${x.trades.length} trades</h4><table><thead><tr><th>Date</th><th>Trade</th><th>R</th><th>P&L</th><th>Setup</th><th>Flags</th><th>Notes</th></tr></thead><tbody>${x.trades.map(t => `<tr><td>${new Date(t.at).toLocaleDateString()}</td><td>${esc(t.sym)} ${esc(t.side)}</td><td>${t.R ?? '—'}</td><td class="${cls(t.pnl)}">${money(t.pnl, true)}</td><td>${esc(t.setup)}</td><td>${t.flags.map(f => `<span class="flag">${esc(f)}</span>`).join('') || '<span class="up">clean</span>'}</td><td class="notes">${esc(t.notes)}</td></tr>`).join('')}</tbody></table></div>
+        <button class="btn sm danger" data-remove>Remove ${esc(s.name)} from class</button>`;
+      $('[data-back]', b).onclick = () => this.dashboard(c);
+      $('#cnGo', b).onclick = async () => { const t = $('#cnText', b).value.trim(); if (!t) return; try { const r = await this.capi({ op: 'note', code: c.code, coachKey: c.coachKey, sid: s.sid, text: t }); render(r.notes); } catch (e) { this.app.ui.toast(e.message, 'warn'); } };
+      $('[data-remove]', b).onclick = async () => { if (!(await this.app.ui.ask(`Remove ${s.name} from ${c.name}?`, { danger: true, ok: 'Remove' }))) return; await this.capi({ op: 'remove', code: c.code, coachKey: c.coachKey, sid: s.sid }); this.dashboard(c); };
+    };
+    try { render((await this.capi({ op: 'notes', code: c.code, coachKey: c.coachKey, sid: s.sid }, 'GET')).notes); } catch { render([]); }
   }
 
   async shareTrade(t, j) {

@@ -152,7 +152,7 @@ export class Rules {
     const acct = newAccount(def.name, { ...this.app.account.settings, startingBalance: def.balance, ...(def.cash ? { accountType: 'cash', leverage: 1, allowShort: false } : { accountType: 'margin' }), maxRiskPct: def.maxRiskPct, dailyLossLimit: 0 });
     acct.challenge = { type, status: 'active', startedAt: Date.now(), peak: def.balance, days: {}, reason: '' };
     this.app.state.accounts.push(acct);
-    if (def.checklist) this.app.state.prefs.checklist = true;
+    if (def.checklist) this.app.state.prefs.checklistMode = 'every';
     this.app.switchAccount(acct.id);
     this.app.ui.toast(`${def.name} started. Rules are live — good luck.`, 'info', 6000);
   }

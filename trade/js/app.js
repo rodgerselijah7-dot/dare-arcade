@@ -7,6 +7,8 @@ import { Rules } from './rules.js';
 import { Coach } from './coach.js';
 import { Academy } from './academy.js';
 import { Palette } from './palette.js';
+import { Sync } from './sync.js';
+import { Tour } from './tour.js';
 
 const KEY = 'dare-trade:v1';
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -29,6 +31,7 @@ function loadState() {
     enforceHours: true, pdtRule: true, ssrRule: true, halts: true, tilt: true, tiltLosses: 3, tiltCooldown: 15, checklist: true, ...s.prefs };
   if (s.prefs.drawColor === '#f5b942') s.prefs.drawColor = null; // follow the theme accent
   for (const p of s.panes || []) for (const i of p.indicators || []) if (i.color === '#f5b942' || i.color === '#e0e0e0') i.color = '#a1a1aa';
+  s.prefs.checklistMode ||= s.prefs.checklist === false ? 'off' : 'every'; // every entry | first entry of each session | off
   s.learn ||= { done: {}, xp: 0, drillBest: {}, seen: {}, group: 'DARE' };
   return s;
 }
@@ -50,6 +53,8 @@ class App {
     this.ui = new UI(this);
     this.academy = new Academy(this);
     this.palette = new Palette(this);
+    this.sync = new Sync(this);
+    this.tour = new Tour(this);
   }
 
   get account() { return this.state.accounts.find(a => a.id === this.state.activeId) || this.state.accounts[0]; }
@@ -90,6 +95,7 @@ class App {
     this.syncSubscriptions();
     setInterval(() => { this.engine.snapshot(); this.engine.rollDay(); }, 15000);
     setInterval(() => this.rules.evaluate(this.engine), 3000);
+    setInterval(() => { if (!document.hidden) this.academy.reportAll(); }, 300000);
     setInterval(() => this.save(), 5000);
     window.addEventListener('beforeunload', () => this.save());
     document.addEventListener('keydown', e => this.hotkey(e));
@@ -98,6 +104,7 @@ class App {
   }
 
   save() {
+    if (this.frozen) return;
     try {
       this.state.layoutPanes = undefined;
       this.state.panes = this.panes.map(p => ({ symbol: p.symbol, tf: p.tf, type: p.type, indicators: p.indicators.map(i => ({ id: i.id, params: i.params, color: i.color })) }));
@@ -128,6 +135,7 @@ class App {
     if (this.activePane === p) return;
     this.activePane = p;
     this.panes.forEach(x => x.el.classList.toggle('active', x === p && this.panes.length > 1));
+    if (this.subs) this.syncSubscriptions();
     this.ui.onActivePane(p);
   }
   onPaneLoaded(p) { if (p === this.activePane) this.ui.onActivePane(p); }
@@ -158,6 +166,10 @@ class App {
       this.subs.set(sym, 'pending'); go();
     }
     this.ui.loadWatchStats();
+    const focus = new Set(this.panes.filter(p => !p.scenario).map(p => p.symbol));
+    if (this.activePane && !this.activePane.scenario) focus.add(this.activePane.symbol);
+    Object.keys(this.engine.a.positions).forEach(s => focus.add(s)); this.engine.a.orders.forEach(o => focus.add(o.symbol));
+    this.market.setFocus([this.activePane?.symbol, ...focus].filter(Boolean));
   }
   resubscribeAll() {
     for (const [, unsub] of this.subs) if (typeof unsub === 'function') unsub();
@@ -166,6 +178,7 @@ class App {
   }
 
   onTick(m) {
+    if (m.type === 'ref') { if (m.open24) this.ui.ref[m.symbol] = m.open24; return; }
     const sym = m.symbol, px = m.price;
     if (!(px > 0)) return;
     const prev = this.lastPx[sym];
@@ -183,14 +196,20 @@ class App {
     if (type === 'fill' && !replay && eng) this.rules.evaluate(eng);
     if (type === 'fill') {
       const f = d.fill;
-      this.ui.toast(`${replay ? '[Replay] ' : ''}Filled: ${f.side.toUpperCase()} ${+f.qty.toFixed(6)} ${f.symbol} @ ${f.price.toFixed(f.price < 1 ? 6 : 2)}${d.order.label ? ` · ${d.order.label}` : ''}`, f.side === 'buy' ? 'buy' : 'sell');
+      this.ui.toast(`${replay ? '[Replay] ' : ''}${f.partial ? `Partial fill (${+d.order.filledQty.toFixed(6)} of ${+d.order.qty.toFixed(6)})` : 'Filled'}: ${f.side.toUpperCase()} ${+f.qty.toFixed(6)} ${f.symbol} @ ${f.price.toFixed(f.price < 1 ? 6 : 2)}${d.order.label ? ` · ${d.order.label}` : ''}`, f.side === 'buy' ? 'buy' : 'sell');
       this.ui.sound(f.side === 'buy' ? 880 : 660);
+      if (d.closed && !replay) this.academy.reportSoon();
       if (d.closed) {
         const t = d.closed;
         setTimeout(() => this.ui.toast(`Closed ${t.symbol} ${t.side}: ${t.pnl >= 0 ? '+' : '-'}$${Math.abs(t.pnl).toFixed(2)}`, t.pnl >= 0 ? 'buy' : 'sell'), 150);
       }
       if (!replay) this.engine.snapshot();
     }
+    if (type === 'margin') {
+      if (d.type === 'warning') this.ui.toast(`Margin warning: equity $${d.equity.toFixed(0)} is close to the maintenance requirement ($${d.requirement.toFixed(0)}). Reduce size or the broker will liquidate.`, 'warn', 9000);
+      else { this.ui.toast(`MARGIN CALL: equity fell below maintenance ($${d.requirement.toFixed(0)}). Positions were liquidated, largest first.`, 'alert', 12000); this.ui.sound(200, 0.4); }
+    }
+    if (type === 'fee' && d.kind === 'borrow') this.ui.note(`Short borrow fee charged: $${d.amount.toFixed(2)}`, 'info');
     if (type === 'reject') { this.ui.toast(`Order rejected: ${d.reason}`, 'warn'); this.ui.sound(220); }
     if (type === 'trigger') this.ui.toast(`Stop triggered: ${d.symbol} ${d.side} stop-limit now working at ${d.limitPrice}`, 'info');
     this.panes.forEach(p => p.refreshOverlays());
@@ -304,6 +323,18 @@ class App {
       this.ui.modal('Replay revealed', `<div class="reveal"><h3>${r.reveal.title}</h3><p>${r.reveal.story}</p><p>You took <b>${tr.length}</b> trade${tr.length === 1 ? '' : 's'} · net <b class="${net >= 0 ? 'up' : 'down'}">${net >= 0 ? '+' : '-'}$${Math.abs(net).toFixed(2)}</b> · ${clean}/${tr.length} clean executions.</p></div><button class="btn primary" id="rvOk">Got it</button>`, (b) => { b.querySelector('#rvOk').onclick = () => this.ui.closeModal(); });
     }
     this.ui.onActivePane(this.activePane); this.ui.refreshAll(); this.save();
+    setTimeout(() => this.sync?.check(), 500);
+  }
+
+  // Swap in a whole new state (from sync) without reloading the page
+  replaceState(obj) {
+    obj.sync = this.state.sync;
+    this.state = obj;
+    this.engine = this.makeEngine(this.account);
+    for (const [s, p] of Object.entries(this.lastPx)) this.engine.prices[s] = p;
+    this.panes.forEach(p => { p.refreshOverlays(); p.dirty = true; });
+    this.syncSubscriptions(); this.ui.refreshAll(); this.ui.renderTicket(); this.academy.rerender();
+    this.save();
   }
 
   // ---------- accounts ----------

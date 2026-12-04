@@ -93,7 +93,7 @@ export class Coach {
     if (t.plannedR && t.pnl > 0 && t.R != null && t.R < 0.5 * t.plannedR && !/take profit/i.test(t.exitReason || '')) f.push('early-exit');
     const plan = a.sessions?.[dayKey(t.closedAt)]?.plan;
     if (plan?.maxTrades && a.trades.filter(x => dayKey(x.closedAt) === dayKey(t.closedAt)).length > plan.maxTrades) f.push('overtrade');
-    if (prefs.checklist && !ep.plan) f.push('no-plan');
+    if (prefs.checklistMode === 'every' && !ep.plan) f.push('no-plan');
     t.flags = f.map(id => ({ id, label: FLAGS[id].label }));
     if (ep.plan) a.journal[t.id] = { setup: ep.plan.setup || '', notes: ep.plan.thesis ? `Plan: ${ep.plan.thesis}` : '', mood: ep.plan.mood || '', tags: [], rating: 0, ...(a.journal[t.id] || {}) };
     this.app.rules.onTradeClosed(engine, t);

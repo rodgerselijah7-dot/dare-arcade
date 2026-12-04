@@ -48,10 +48,14 @@ export class Palette {
     for (const [s, n] of [['account', 'Accounts'], ['trading', 'Trading costs & leverage'], ['rules', 'Market rules & discipline'], ['display', 'Display & sounds'], ['data', 'Market data & setup'], ['backup', 'Backup & restore'], ['keys', 'Keyboard shortcuts']]) add('Settings', `Settings: ${n}`, () => ui.settings(s), { kw: 'preferences options', ic: 'gear' });
     const pr = A.state.prefs;
     const toggle = (k, label, after) => add('Settings', `${pr[k] ? 'Turn off' : 'Turn on'}: ${label}`, () => { pr[k] = !pr[k]; A.save(); after?.(); ui.toast(`${label}: ${pr[k] ? 'on' : 'off'}`, 'info', 1500); ui.renderTicket(); }, { kw: 'toggle', ic: 'sliders' });
-    toggle('checklist', 'Pre-trade checklist'); toggle('tilt', 'Tilt guard'); toggle('sound', 'Sounds'); toggle('hotkeys', 'Trading hotkeys'); toggle('enforceHours', 'Market hours');
+    for (const [m, n] of [['every', 'every entry'], ['first', 'first entry of each session'], ['off', 'off']]) add('Settings', `Pre-trade checklist: ${n}`, () => { pr.checklistMode = m; A.save(); ui.toast(`Checklist: ${n}`, 'info', 1500); }, { kw: 'checklist plan discipline toggle', ic: 'clipboard' });
+    add('Learn', 'Take the guided tour', () => A.tour.start(), { kw: 'help tutorial walkthrough how to start onboarding', ic: 'help' });
+    toggle('tilt', 'Tilt guard'); toggle('sound', 'Sounds'); toggle('hotkeys', 'Trading hotkeys'); toggle('enforceHours', 'Market hours');
     add('Settings', pr.demo ? 'Use live market data' : 'Switch to demo market', () => A.setDemo(!pr.demo), { kw: 'simulated offline live data', ic: 'sliders' });
     add('Settings', `Theme: ${pr.theme === 'dark' ? 'Light' : 'Carbon (dark)'}`, () => { pr.theme = pr.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = pr.theme; A.panes.forEach(x => x.applyTheme()); A.save(); }, { kw: 'dark light mode color', ic: 'sliders' });
     for (const [id, n] of ACCENTS) add('Settings', `Accent color: ${n}`, () => A.setAccent(id), { kw: 'theme colour color style violet purple gold silver blue', ic: 'sliders' });
+    add('Settings', 'Sync across devices', () => ui.settings('account'), { kw: 'phone computer backup cloud link device code', ic: 'replay' });
+    add('Go to', 'Classroom: join a class or coach students', () => ac.open('classroom'), { kw: 'tutor teacher coach student class dashboard', ic: 'users' });
     add('Settings', 'Export journal as CSV', () => ui.exportCSV(), { kw: 'download spreadsheet' });
     // practice
     add('Practice', 'Start bar replay on this chart', () => A.beginReplayPick(), { kw: 'rewind history', ic: 'replay' });

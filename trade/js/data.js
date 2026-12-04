@@ -207,7 +207,9 @@ class CoinbaseFeed {
 
 // ---------- Alpaca (through /api/stocks) ----------
 class AlpacaFeed {
-  constructor() { this.subs = {}; this.timer = null; this.last = {}; }
+  // Watchlist: snapshot every 5s. Focus symbols (on a chart, or with positions/orders): every print, ~1s.
+  constructor() { this.subs = {}; this.timer = null; this.fastTimer = null; this.last = {}; this.focus = new Set(); this.seen = {}; this.lastTickT = {}; }
+  setFocus(list) { this.focus = new Set(list.filter(s => !isCrypto(s)).slice(0, 4)); }
   async history(sym, tf) {
     const t = TIMEFRAMES.find(x => x.id === tf);
     const r = await json(`/api/trade?s=stocks&fn=bars&symbol=${encodeURIComponent(sym)}&tf=${t.alpaca}&sec=${t.sec}`);
@@ -220,8 +222,34 @@ class AlpacaFeed {
   }
   subscribe(sym, cb) {
     (this.subs[sym] ||= new Set()).add(cb);
-    if (!this.timer) { this.poll(); this.timer = setInterval(() => this.poll(), 2500); }
+    if (!this.timer) { this.poll(); this.timer = setInterval(() => this.poll(), 5000); this.fastTimer = setInterval(() => this.pollTicks(), 1000); }
     return () => this.subs[sym]?.delete(cb);
+  }
+  async pollTicks() {
+    if (document.hidden || this._busy) return;
+    const syms = [...this.focus].filter(s => this.subs[s]?.size);
+    if (!syms.length) return;
+    this._busy = true;
+    try {
+      await Promise.all(syms.map(async sym => {
+        let r; try { r = await json(`/api/trade?s=stocks&fn=ticks&symbol=${encodeURIComponent(sym)}`); } catch { return; }
+        const seen = (this.seen[sym] ||= new Set());
+        const q = r.quote || {};
+        let prev = this.last[sym + ':px'];
+        for (const x of r.trades || []) {
+          if (seen.has(x.i)) continue;
+          seen.add(x.i);
+          const time = new Date(x.t).getTime() / 1000;
+          const side = prev == null ? null : x.p > prev ? 'buy' : x.p < prev ? 'sell' : null; // tick rule
+          prev = x.p;
+          this.lastTickT[sym] = Date.now();
+          const msg = { type: 'trade', symbol: sym, price: x.p, size: x.s, side, taker: true, time, bid: q.bp || undefined, ask: q.ap || undefined };
+          this.subs[sym]?.forEach(cb => cb(msg));
+        }
+        this.last[sym + ':px'] = prev;
+        if (seen.size > 3000) this.seen[sym] = new Set([...seen].slice(-1500));
+      }));
+    } finally { this._busy = false; }
   }
   async poll() {
     const syms = Object.keys(this.subs).filter(k => this.subs[k].size);
@@ -230,6 +258,8 @@ class AlpacaFeed {
       const r = await json(`/api/trade?s=stocks&fn=snapshots&symbols=${syms.join(',')}`);
       for (const [sym, s] of Object.entries(r.snapshots || {})) {
         if (!s) continue;
+        // focus symbols get their prints from pollTicks; the snapshot only refreshes reference data for them
+        if (this.focus.has(sym) && Date.now() - (this.lastTickT[sym] || 0) < 15000) { this.subs[sym]?.forEach(cb => cb({ type: 'ref', symbol: sym, open24: s.prevDailyBar?.c })); continue; }
         const price = s.latestTrade?.p ?? s.minuteBar?.c;
         const tm = s.latestTrade?.t ? new Date(s.latestTrade.t).getTime() / 1000 : Date.now() / 1000;
         const key = `${price}|${tm}`;
@@ -257,6 +287,7 @@ export class Market {
     return isCrypto(sym) ? this.cb : this.al;
   }
   isSimulated(sym) { return this.feedFor(sym) === this.sim; }
+  setFocus(list) { this.al.setFocus(list); }
   onStatus(fn) { this.listeners.add(fn); }
   setStatus(k, v) { if (this.status[k] !== v) { this.status[k] = v; this.listeners.forEach(f => f(this.status)); } }
 

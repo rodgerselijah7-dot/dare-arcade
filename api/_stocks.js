@@ -26,6 +26,20 @@ export default async function handler(req, res) {
       res.setHeader('Cache-Control', 's-maxage=15');
       return res.json({ bars });
     }
+    if (fn === 'ticks') {
+      // Every print in the last ~20s plus the current quote. One shared, 1-second CDN cache per symbol
+      // means all viewers of a symbol cost Alpaca about one request per second.
+      const sym = clean(symbol);
+      const start = new Date(Date.now() - 20000).toISOString();
+      const [tr, qt] = await Promise.all([
+        fetch(`${BASE}/stocks/${sym}/trades?start=${start}&limit=1000&sort=asc&feed=${feed}`, { headers }),
+        fetch(`${BASE}/stocks/${sym}/quotes/latest?feed=${feed}`, { headers }),
+      ]);
+      if (!tr.ok) return res.status(tr.status).json({ error: await tr.text() });
+      const t = await tr.json(), q = qt.ok ? await qt.json() : {};
+      res.setHeader('Cache-Control', 's-maxage=1, stale-while-revalidate=1');
+      return res.json({ trades: (t.trades || []).map(x => ({ i: x.i, p: x.p, s: x.s, t: x.t })), quote: q.quote ? { bp: q.quote.bp, ap: q.quote.ap } : null });
+    }
     if (fn === 'snapshots') {
       const list = clean(symbols).split(',').filter(Boolean).slice(0, 50).join(',');
       const r = await fetch(`${BASE}/stocks/snapshots?symbols=${list}&feed=${feed}`, { headers });
