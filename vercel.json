@@ -1,5 +1,9 @@
 {
   "crons": [
     { "path": "/api/acres?cron=1", "schedule": "*/5 * * * *" }
+  ],
+  "rewrites": [
+    { "source": "/s/:g", "destination": "/api/share?g=:g" },
+    { "source": "/s/:g/:t/:v", "destination": "/api/share?g=:g&t=:t&v=:v" }
   ]
 }

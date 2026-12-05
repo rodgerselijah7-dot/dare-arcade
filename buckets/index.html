@@ -12,6 +12,8 @@
 <link rel="icon" href="/buckets/icon-192.png">
 <link rel="apple-touch-icon" href="/buckets/apple-touch-icon.png">
 <title>DARE Buckets — Dontae Amare</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="DARE Buckets — DARE Arcade"><meta property="og:description" content="A 60-second basketball shootout: play solo with money balls, against a Rookie, Pro or Legend CPU, two players on one phone, or online against a friend."><meta property="og:image" content="https://darearcade.vercel.app/og/buckets.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/buckets/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}</style>
 </head>
 <body>
@@ -669,7 +671,7 @@ function finish(){
       return;
     }
   }
-  S.state='over';
+  S.state='over';if(players.length===1)try{window.DARESocial&&DARESocial.score(players[0].score,{label:'pts'})}catch(e){}
   players.forEach(p=>{if(p.ball&&!p.ball.fly)p.ball=null;p.respawn=.8});
   const box=$('statsBox'),n=names();
   $('againBtn').textContent='Run It Back';$('menuBtn').textContent='Modes';$('againBtn').disabled=false;$('overStatus').textContent='';
@@ -1502,5 +1504,6 @@ addEventListener('pagehide',()=>{if(NET.lobby)NET.lobby.leave().catch(()=>{})});
 })();
 </script>
 
+<script>(function(){var S=window.DARESocial;if(!S)return;var $=function(i){return document.getElementById(i)};try{S.attach($('copyBtn'),function(){return $('codeShow').textContent})}catch(e){}})()</script>
 </body>
 </html>

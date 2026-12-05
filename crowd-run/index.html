@@ -15,6 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <title>CROWD RUN</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Crowd Run — DARE Arcade"><meta property="og:description" content="Lead a growing crowd through six city zones."><meta property="og:image" content="https://darearcade.vercel.app/og/crowd-run.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/crowd-run/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap');
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
@@ -944,7 +946,7 @@ function startDying(kind){
   document.getElementById('pause-btn').style.display='none';
   document.getElementById('hint').classList.add('gone');
 }
-function showGameOver(){
+function showGameOver(){try{window.DARESocial&&DARESocial.score(score)}catch(e){}
   state='gameover';
   document.getElementById('pause-btn').style.display='none';
   document.getElementById('pause-screen').classList.remove('show');

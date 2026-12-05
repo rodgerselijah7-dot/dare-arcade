@@ -12,6 +12,8 @@
 <link rel="icon" href="/frostbound/icon-192.png">
 <link rel="apple-touch-icon" href="/frostbound/apple-touch-icon.png">
 <title>Frostbound — Dontae Amare</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Frostbound — DARE Arcade"><meta property="og:description" content="Climb an ice tower through five zones to the crown at floor 500: build speed, chain multi-floor combos, dodge icicles, wind and lava, and race friends online."><meta property="og:image" content="https://darearcade.vercel.app/og/frostbound.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/frostbound/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <style>*,*::before,*::after{box-sizing:border-box}html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#050b18}body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Inline&family=Barlow+Condensed:wght@500;600;700&display=swap">
@@ -1183,7 +1185,7 @@ body.home #hud, body.home #deck { display: none !important; }
     if (m === 'classic' && s > save.best) { isBest = true; save.best = s; save.bestFloor = st.floor; saveGhost('classic'); }
     if (m === 'daily' && (save.daily.date !== today() || s > save.daily.score)) { isBest = s > 0; save.daily = { date: today(), score: s, floor: st.floor }; saveGhost('daily'); }
     save.coins += st.runCoins; st.runCoins = 0; st.runCoinsShown = S.coins; persist();
-    if (m !== 'race') submitScore(m, s, st.floor);
+    if (m !== 'race') submitScore(m, s, st.floor);if (m !== 'race') try{window.DARESocial&&DARESocial.score(st.floor,{label:'floors'})}catch(e){}
     mode = 'over'; $('hint').hidden = true;
     if (m === 'race') { showRaceResults(); return; }
     $('overTitle').textContent = st.won ? 'YOU TOOK THE CROWN' : st.cause === 'lava' ? 'BURNED UP' : st.cause === 'quit' ? 'CLIMB ENDED' : 'YOU FELL';
@@ -2256,5 +2258,6 @@ body.home #hud, body.home #deck { display: none !important; }
   }
 })();
 </script>
+<script>(function(){var S=window.DARESocial;if(!S)return;var $=function(i){return document.getElementById(i)};try{S.watch('#sheet div.code')}catch(e){}})()</script>
 </body>
 </html>

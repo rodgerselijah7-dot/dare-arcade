@@ -12,6 +12,8 @@
 <link rel="icon" href="/slang-search/icon-192.png">
 <link rel="apple-touch-icon" href="/slang-search/apple-touch-icon.png">
 <title>Slang Search</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Slang Search — DARE Arcade"><meta property="og:description" content="A daily slang word search: read the definition, find the word."><meta property="og:image" content="https://darearcade.vercel.app/og/slang-search.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/slang-search/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap">
@@ -682,7 +684,7 @@ $("reveal").addEventListener("click",()=>{
 // ---------- finishing ----------
 function finish(gaveUp){
   const{s,mode,dk}=G;s.done=true;
-  const sc=scoreOf(true);s.score=sc.total;
+  const sc=scoreOf(true);s.score=sc.total;if(mode!=='versus'&&!gaveUp)try{window.DARESocial&&DARESocial.score(sc.total)}catch(e){}
   const st=store.stats;
   if(mode==="daily"&&G.day===TODAY){
     if(st.last!==TODAY){st.played++;st.last=TODAY;

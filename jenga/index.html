@@ -12,6 +12,8 @@
 <link rel="icon" href="/jenga/icon-192.png">
 <link rel="apple-touch-icon" href="/jenga/apple-touch-icon.png">
 <title>Jenga</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Jenga — DARE Arcade"><meta property="og:description" content="A 3D wooden block tower with real physics."><meta property="og:image" content="https://darearcade.vercel.app/og/jenga.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/jenga/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Figtree:wght@400;600&display=swap">
 <style>
@@ -495,7 +497,7 @@ function stepAnim(dt) {
 
 function collapse(fail) {
   if (state !== 'play') return;
-  state = 'over'; endDrag(); anim = null;
+  state = 'over'; endDrag(); anim = null;try{window.DARESocial&&DARESocial.score(score,{label:'blocks'})}catch(e){}
   world.allowSleep = false;
   // pick a tipping direction: the failing side, or a random one when the tower shook loose
   let dx, dz;

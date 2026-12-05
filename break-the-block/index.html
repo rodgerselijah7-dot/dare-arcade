@@ -13,6 +13,8 @@
 <link rel="apple-touch-icon" href="/break-the-block/apple-touch-icon.png">
 <script src="/dare-unlock.js"></script>
 <title>Break the Block — Dontae Amare</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Break the Block — DARE Arcade"><meta property="og:description" content="A brick breaker across 80 levels and eight Fort Worth zones."><meta property="og:image" content="https://darearcade.vercel.app/og/break-the-block.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/break-the-block/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
@@ -819,7 +821,7 @@ function levelClear(){
   $('cCrowns').innerHTML='<span class="crowns">+'+earn+'</span> crowns · '+save.crowns+' total';
   show('ovClear');
 }
-function gameOver(){
+function gameOver(){try{window.DARESocial&&DARESocial.score(score)}catch(e){}
   state='over';showPause(false);if(score>save.best){save.best=score;}
   const earn=Math.min(8,Math.floor((score-levelStartScore)/1500));if(earn>0){save.crowns+=earn;}persist();
   $('oKick').textContent='Level '+(level+1)+' · '+ZONES[zoneOf(level)].name;

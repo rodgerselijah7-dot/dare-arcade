@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>DARE Arcade — Games by Dontae Amare</title>
+<script src="/dare-social.js?v=1"></script>
 <meta name="description" content="Free browser games from Dontae Amare. Play The Last Don, a match-3 set in Fort Worth.">
 <meta property="og:title" content="DARE Arcade">
 <meta property="og:description" content="Browser games by Dontae Amare. Every game is free to start, with more on the way.">
@@ -136,6 +137,33 @@ h1 span{display:block}
 .play svg{width:20px;height:20px}
 .tip{display:block;margin-top:14px;font-size:16px;color:var(--grey)}
 
+
+/* Your games: take-your-turn matches and friends (dare-social.js, /api/turn) */
+.yours{margin:0 0 40px;padding-bottom:6px}
+.yours[hidden]{display:none}
+.yours h2{display:flex;align-items:baseline;gap:12px}
+.yours h2 .ct{font-family:var(--text);font-size:16px;letter-spacing:0;color:var(--wall);background:var(--red);border-radius:999px;padding:2px 9px 1px;line-height:1.3}
+.yours .lede{color:var(--grey);font-size:16px;margin-bottom:6px}
+.ym{display:grid;grid-template-columns:44px 1fr auto;gap:0 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--hair);text-decoration:none;color:inherit}
+.ym img{width:44px;height:44px;border-radius:11px;grid-row:1 / span 2}
+.ym b{font-family:var(--display);font-weight:400;font-size:24px;letter-spacing:.03em;color:var(--black);line-height:1}
+.ym span{grid-column:2;font-size:16px;color:var(--grey);line-height:1.3}
+.ym .go{grid-row:1 / span 2;grid-column:3;font-family:var(--display);font-size:17px;letter-spacing:.06em;padding:4px 13px 2px;border:1px solid var(--hair);border-radius:999px;color:var(--grey);white-space:nowrap}
+.ym.mine .go{background:var(--red);border-color:var(--red);color:#fff}
+.ym.mine span{color:var(--black)}
+.ym .x{grid-row:1 / span 2;grid-column:3;background:none;border:1px solid var(--hair);color:var(--grey);border-radius:999px;font:15px/1 var(--text);padding:6px 12px;cursor:pointer}
+.yfr{margin-top:20px}
+.yfr p.group{font-family:var(--display);font-size:18px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin:0;padding-bottom:6px;border-bottom:1px solid var(--black)}
+.yf{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--hair)}
+.yf .av{flex:0 0 38px;height:38px;border-radius:50%;background:var(--black);color:var(--wall);display:grid;place-items:center;font-family:var(--display);font-size:20px}
+.yf .nm{flex:1;min-width:0}
+.yf .nm b{display:block;font-size:18px;color:var(--black)}
+.yf .nm small{display:block;font-size:14px;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yf select{font:15px var(--text);border:1px solid var(--hair);background:var(--wall);color:var(--black);border-radius:999px;padding:7px 10px;max-width:46%}
+.ystart{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.ystart .lbl{font-size:15px;color:var(--grey);margin-right:4px}
+.ystart a{font-family:var(--display);font-size:17px;letter-spacing:.06em;text-decoration:none;color:var(--black);border:1px solid var(--black);padding:6px 14px 4px;border-radius:999px}
+.ystart a:hover{background:var(--black);color:var(--wall)}
 /* queue */
 .queue{margin-top:56px;border-top:1px solid var(--hair);padding-top:22px}
 h2{font-family:var(--display);font-weight:400;font-size:34px;letter-spacing:.04em;color:var(--black);line-height:1.05;margin-bottom:6px}
@@ -680,6 +708,13 @@ html.standalone .fs-link,html.standalone .tip{display:none}
 
   <main>
     <p class="free-banner" id="freeBanner" hidden><b>Every game is free tonight.</b> All paid games are fully unlocked until 12 midnight Central. No code needed.</p>
+    <section class="yours" id="yours" hidden aria-labelledby="yoursH">
+      <h2 id="yoursH">Your games <span class="ct" id="yoursCt" hidden></span></h2>
+      <p class="lede">Take-your-turn matches. Make a move, close the app, and come back when it’s your turn.</p>
+      <div id="yoursList"></div>
+      <div class="ystart" id="yoursStart"><span class="lbl">Start a match</span><a href="/chess/?newturn=1">Chess</a><a href="/connect/?newturn=1">Connect</a><a href="/dice/?newturn=1">Dice</a><a href="/spades/?newturn=1">Spades</a></div>
+      <div class="yfr" id="yoursFriends" hidden><p class="group">Friends</p><div id="yoursFr"></div></div>
+    </section>
     <section class="feature" aria-labelledby="tld">
       <h1 id="tld"><span>The Last</span><span style="color:var(--red)">Don</span></h1>
       <p class="pitch">Panther City is falling to the New Order. Match crowns, keys and fists to take Fort Worth back, one block at a time.</p>
@@ -1209,5 +1244,46 @@ html.standalone .fs-link,html.standalone .tip{display:none}
 <!-- Vercel Web Analytics -->
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script>
+/* Your games tray: take-your-turn matches and friends with head-to-head records */
+(function(){
+  var S=window.DARESocial; if(!S||!/^https?:$/.test(location.protocol))return;
+  var $=function(i){return document.getElementById(i)},esc=function(t){return String(t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var NAMES={chess:'Chess',connect:'Connect',dice:'Dice',spades:'Spades'};
+  var ago=function(t){var m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+'m ago':m<1440?Math.round(m/60)+'h ago':Math.round(m/1440)+'d ago'};
+  var last='';
+  function line(m){
+    var me=S.peer,others=m.players.filter(function(p){return p.peer!==me}),vs=others.map(function(p){return p.nick}).join(', ');
+    var joined=m.players.some(function(p){return p.peer===me});
+    if(m.over){var won=m.winner===me||(m.winTeam&&m.winTeam.indexOf(me)>=0);return{t:m.winner==='draw'?'Draw'+(vs?' with '+vs:''):won?'You won'+(vs?' vs '+vs:''):(vs||'They')+' won',go:'Done',mine:false,done:true}}
+    if(!joined)return{t:(m.players[0]&&m.players[0].nick||'A friend')+' started a match with you',go:'Play',mine:true};
+    if(!others.length)return{t:m.turn===me?'Your move, then send the link':'Waiting for a friend to open the link',go:m.turn===me?'Play':'Open',mine:m.turn===me};
+    if(m.turn===me)return{t:'Your move vs '+vs,go:'Play',mine:true};
+    var w=m.players.filter(function(p){return p.peer===m.turn})[0];
+    return{t:(w?w.nick+'’s move':'Their move')+(vs&&!w?' vs '+vs:''),go:'Open',mine:false};
+  }
+  function paint(ms,frs){
+    var key=JSON.stringify([ms,frs]);if(key===last)return;last=key;
+    var mine=0,html=ms.map(function(m){var l=line(m);if(l.mine)mine++;
+      return '<a class="ym'+(l.mine?' mine':'')+'" href="/'+m.game+'/?turn='+m.id+'"><img src="/'+m.game+'/apple-touch-icon.png" alt=""><b>'+esc(NAMES[m.game]||m.name)+'</b><span>'+esc(l.t)+' · '+ago(m.updated)+'</span>'+(l.done?'<button class="x" data-hide="'+m.id+'" type="button">Clear</button>':'<i class="go">'+l.go+'</i>')+'</a>'}).join('');
+    $('yoursList').innerHTML=html||'<p class="lede" style="margin:8px 0 0">No matches yet. Start one and send the link to a friend.</p>';
+    $('yoursCt').hidden=!mine;$('yoursCt').textContent=mine+' your move';
+    var fr=frs.slice(0,12).map(function(f){
+      var recs=Object.keys(f.rec||{}).map(function(g){var r=f.rec[g];return (NAMES[g]||g)+' '+r.w+'–'+r.l+(r.d?'–'+r.d:'')});
+      return '<div class="yf"><span class="av">'+esc((f.nick||'?')[0].toUpperCase())+'</span><span class="nm"><b>'+esc(f.nick||'Player')+'</b><small>'+esc(recs.join(' · ')||'No finished games yet')+'</small></span>'+
+        '<select data-vs="'+esc(f.peer)+'" aria-label="Challenge '+esc(f.nick)+'"><option value="">Challenge…</option><option value="chess">Chess</option><option value="connect">Connect</option><option value="dice">Dice</option><option value="spades">Spades</option></select></div>'}).join('');
+    $('yoursFr').innerHTML=fr;$('yoursFriends').hidden=!frs.length;
+    $('yours').hidden=!(ms.length||frs.length||localStorage.getItem('dare-turn-seen'));
+    if(ms.length)try{localStorage.setItem('dare-turn-seen','1')}catch(e){}
+  }
+  async function load(){
+    try{var a=await Promise.all([S.turn.mine(),S.turn.friends()]);paint(a[0].matches||[],a[1].friends||[])}catch(e){}
+  }
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-hide]');if(!b)return;e.preventDefault();e.stopPropagation();S.turn.hide(b.dataset.hide).then(load,load);b.closest('.ym').remove()});
+  document.addEventListener('change',function(e){var s=e.target.closest('select[data-vs]');if(!s||!s.value)return;location.href='/'+s.value+'/?newturn=1&vs='+encodeURIComponent(s.dataset.vs)});
+  load();setInterval(function(){if(!document.hidden)load()},20000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+})();
+</script>
 </body>
 </html>

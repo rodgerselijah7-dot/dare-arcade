@@ -15,6 +15,8 @@
 <link rel="icon" href="/rebel-elimination/icon-192.png">
 <link rel="apple-touch-icon" href="/rebel-elimination/apple-touch-icon.png">
 <title>Dontae Amare: Rebel Elimination</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Rebel Elimination — DARE Arcade"><meta property="og:description" content="Fort Worth is under siege. Three stages, one way out."><meta property="og:image" content="https://darearcade.vercel.app/og/rebel-elimination.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/rebel-elimination/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <style>
 /* Fonts loaded via <link> in <head> for non-blocking render */
 
@@ -2137,7 +2139,7 @@ function hitDamage(){
     }catch(e){}},700); // delay so death anim plays
   }
 }
-function showGameOver(){
+function showGameOver(){try{window.DARESocial&&DARESocial.score(score)}catch(e){}
   hideAll();
   const scores=getScores();
   const isNew=!scores.length||score>scores[0].score;

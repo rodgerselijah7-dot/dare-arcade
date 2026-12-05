@@ -13,6 +13,8 @@
 <link rel="icon" href="/crate-digger/icon-192.png">
 <link rel="apple-touch-icon" href="/crate-digger/apple-touch-icon.png">
 <title>Crate Digger</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Crate Digger — DARE Arcade"><meta property="og:description" content="Hip hop, R&amp;B, pop and neo soul trivia from the &#x27;70s to 2026: a Daily Dig, classic rounds that get harder as you streak, and head-to-head races online."><meta property="og:image" content="https://darearcade.vercel.app/og/crate-digger.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/crate-digger/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
@@ -813,7 +815,7 @@ function next(){if(!S||!S.locked)return;S.i++;if(S.i<S.n)load();else finish()}
 
 function gradeOf(right,n){const p=right/n;return p>=1?'S':p>=.8?'A':p>=.6?'B':p>=.4?'C':'D'}
 const VERDICT={S:'Perfect round. You know the crates front to back.',A:'Deep knowledge. Only a couple got past you.',B:'Solid. You know the classics, keep digging.',C:'Half right. Run it back and the liner notes will stick.',D:'Rough round. Every answer comes with a note, so the next one goes better.'};
-function finish(){
+function finish(){if(S.mode!=='online')try{window.DARESocial&&DARESocial.score(S.score)}catch(e){}
   show('end');
   const g=gradeOf(S.right,S.n);
   $('grade').textContent=g;$('verdict').textContent=VERDICT[g];
@@ -1065,5 +1067,6 @@ if(DP&&DP.joinCode()){show('home')}else goLanding();
 if(DP&&DP.joinCode()){const c=DP.joinCode();DP.clearJoin();if(ONLINE_OK)joinOpen(c)}
 }
 </script>
+<script>(function(){var S=window.DARESocial;if(!S)return;var $=function(i){return document.getElementById(i)};try{S.attach($('olCopy'),function(){return $('olCodeShow').textContent})}catch(e){}})()</script>
 </body>
 </html>

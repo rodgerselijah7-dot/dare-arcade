@@ -13,6 +13,8 @@
 <link rel="icon" href="/bubble/icon-192.png">
 <link rel="apple-touch-icon" href="/bubble/apple-touch-icon.png">
 <title>DARE Bubble Blaster</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Bubble Blaster — DARE Arcade"><meta property="og:description" content="Aim, bank off the walls and pop three of a kind."><meta property="og:image" content="https://darearcade.vercel.app/og/bubble.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/bubble/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800;900&display=swap">
 <style>
@@ -473,7 +475,7 @@ $('soundBtn').onclick=()=>{soundOn=!soundOn;ls.set('dbub-sound',soundOn?'1':'0')
 
 /* ---------- screens ---------- */
 function drawHud(){$('score').textContent=fmt(G.score);$('round').textContent=G.round;$('best').textContent=fmt(best)}
-function showOver(){
+function showOver(){try{window.DARESocial&&DARESocial.score(G.score)}catch(e){}
   const o=$('over');o.hidden=false;const nb=G.score>=best&&G.score>0;
   o.innerHTML='<div class="card"><h2>Bubbles hit the line</h2><p>'+fmt(G.score)+' points · round '+G.round+(nb?' · new best!':'')+'</p><div class="row"><button class="btn" id="oMenu">Menu</button><button class="btn big" id="oAgain">Play again</button></div></div>';
   $('oAgain').onclick=newGame;$('oMenu').onclick=()=>show('home');sound('over');save();

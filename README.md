@@ -308,3 +308,24 @@ Every push to `main` redeploys automatically.
 - The countdown pill counts the days to Christmas, then Christmas Eve, Merry Christmas, and Happy Holidays on the 26th.
 - Day and night follow each visitor's own clock, like Thanksgiving: a sunny snowy day with a winter-blue sky, sun and clouds; from 5 pm it fades over about 90 minutes through a pink winter sunset into the Christmas night (northern lights, moon, glowing windows); from 6:45 am it fades back to day. Window, roof and tree lights glow brighter at night. Preview with `&tod=day`, `&tod=dusk`, `&tod=night` or `&hour=17.5`.
 - Built on the Thanksgiving enter page (`html.thanksgiving.xmas`); the scene is `christmas.js`. Preview with `/?season=christmas` (add `&xday=24` for a given day).
+
+## Sharing, challenges and take-your-turn matches
+
+`dare-social.js` loads on every game page and the lobby.
+
+- **Link previews.** Every game has a 1200×630 card in `/og/<game>.jpg` and Open Graph tags, so a pasted link shows the
+  game's card in iMessage, WhatsApp and the rest. Shared links go through `/s/...` (`api/share.js`, rewritten in
+  `vercel.json`), which writes the preview text and sends the person on to the game:
+  `/s/<game>` the game, `/s/<game>/j/<CODE>` a live match, `/s/<game>/m/<ID>` a take-your-turn match,
+  `/s/<game>/b/<score>?n=Nick` "Beat my score". The card generator script isn't in the repo; ask Claude to regenerate cards when games are added.
+- **Challenge a friend.** Multiplayer games show a gold "Challenge a friend" button next to the room code. It opens the
+  phone's share sheet with a link that drops the friend straight into the room.
+- **Beat my score.** Score games call `DARESocial.score(value)` at game over. The player can send a "Beat my score"
+  link; whoever opens it sees the target at the top and a "You beat Don!" card when they pass it.
+- **Take-your-turn matches** (Chess, Connect, Dice, Spades): `api/turn.js` keeps each player's state for 45 days.
+  Make a move, close the app, and the other player gets a "your turn" alert (the Match alerts switch with the "turns"
+  topic). Spades fills empty seats with bots; whoever's turn it is runs the table on their phone.
+- **Your games** in the lobby lists your matches (your move first) and your friends with head-to-head records. Pick a
+  game next to a friend to start a match and alert them.
+- **Add to Home Screen tip** shows on phones after the first good game (a new best score), at most every 14 days.
+- **iMessage app:** source in `/imessage` (untested, needs a Mac and Xcode). Not deployed to the site.

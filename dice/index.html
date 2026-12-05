@@ -13,6 +13,8 @@
 <link rel="icon" href="/dice/icon-192.png">
 <link rel="apple-touch-icon" href="/dice/apple-touch-icon.png">
 <title>DARE Dice</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="DARE Dice — DARE Arcade"><meta property="og:description" content="Street craps with 3D dice and stacks of play cash."><meta property="og:image" content="https://darearcade.vercel.app/og/dice.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/dice/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Permanent+Marker&family=Manrope:wght@400;600;700;800&display=swap">
 <style>
@@ -262,6 +264,9 @@ input{-webkit-user-select:text;user-select:text}
     <button class="btn big" id="olFind">Find an opponent</button>
     <p class="hint">Posts an open match anyone can join. Players with match alerts on get a notification.</p>
     <button class="btn ghost" id="olCreate">Create a private match</button>
+    <button class="btn ghost" id="olTurn">Take-your-turn match</button>
+    <p class="hint">Play by text: call your bet, send the link, and come back when it’s your turn. You get the dice first, with the buy-in you picked.</p>
+    <div id="olTurnAlerts"></div>
     <div class="or">or join one</div>
     <div id="olOpen" hidden></div>
     <div class="joinrow">
@@ -431,7 +436,7 @@ function resolve(shooterWins,kind,n){
 const DP=window.DAREPlay||null;
 const ONLINE_OK=!!(DP&&DP.online);
 const online=()=>S&&S.mode==='online';
-const oppName=()=>S.mode==='solo'?CPU_NAME:(NET.oppNick||'Opponent');
+const oppName=()=>S.mode==='solo'?CPU_NAME:(NET.oppNick||(NET.tm?'Your friend':'Opponent'));
 const isMe=p=>p===S.me;
 
 /* ---------- 3D: a patch of pavement against a wall, two dice, the pot ---------- */
@@ -793,7 +798,7 @@ function myTurn(){
   if(S.phase==='roll'&&S.shooter===S.me)return 'roll';
   return '';
 }
-function canRoll(){return screen==='game'&&myTurn()==='roll'&&(!online()||(NET.oppOnline&&NET.connected))}
+function canRoll(){return screen==='game'&&myTurn()==='roll'&&(!online()||((NET.oppOnline||NET.tm)&&NET.connected))}
 function stopRattle(){if(R3)R3.rattle=false;$('roll').classList.remove('shaking');placeDice()}
 function doRoll(){
   if(!canRoll()){stopRattle();return}
@@ -804,7 +809,7 @@ function wMax(){const m=myTurn();return m==='ask'?S.stack[S.me]:m==='cover'?Math
 function postWager(){
   startShake();
   const m=myTurn();if(m!=='ask'&&m!=='cover')return;
-  if(online()&&(!NET.oppOnline||!NET.connected))return;
+  if(online()&&(!(NET.oppOnline||NET.tm)||!NET.connected))return;
   const amt=Math.min(pick,wMax());if(amt<1)return;
   if(m==='ask')lastAsk=amt;
   enqueue([(m==='ask'?'a':'c')+amt],false,true);
@@ -823,7 +828,7 @@ async function pump(){
     const g=S,before={1:S.stack[1],2:S.stack[2]},hadBet=S.bet;
     current=t;
     if(!apply(t)){current=null;continue}
-    if(online()&&it.local){NET.pres.mv=S.log.join('.');netKick()}
+    if(online()&&it.local){NET.localN=(NET.localN||0)+1;NET.pres.mv=S.log.join('.');netKick()}
     if(t[0]==='r'){
       const air=S.phase==='air',iFade=air&&fader()===S.me,slimFades=air&&S.mode==='solo'&&fader()===2;
       caughtNow=false;
@@ -949,7 +954,7 @@ function render(){
   const mr=$('meRole'),orl=$('oppRole');
   mr.textContent=S.shooter===me?'Shooter':'Fader';mr.className='role'+(S.shooter===me?' shoot':'');
   orl.textContent=S.shooter===op?'Shooter':'Fader';orl.className='role'+(S.shooter===op?' shoot':'');
-  if(online()&&!NET.oppOnline&&!S.over){orl.textContent='Offline';orl.className='role'}
+  if(online()&&!NET.oppOnline&&!NET.tm&&!S.over){orl.textContent='Offline';orl.className='role'}
   const ch=callHTML(),ce=$('call');
   if(ce.dataset.h!==ch){ce.dataset.h=ch;ce.innerHTML=ch;ce.classList.remove('pop');void ce.offsetWidth;ce.classList.add('pop')}
   $('pot').hidden=(S.phase!=='roll'&&S.phase!=='air')||S.over;$('potAmt').textContent=cash(S.bet*2);
@@ -958,7 +963,7 @@ function render(){
   const m=myTurn();
   ['wager','waitMsg','roll','after','catchBtn'].forEach(id=>$(id).hidden=true);
   if(S.over){$('after').hidden=false;updateRematch();return}
-  if(online()&&!NET.oppOnline){
+  if(online()&&!NET.oppOnline&&!NET.tm){
     const left=Math.max(0,45-Math.floor((Date.now()-NET.offSince)/1000));
     $('waitMsg').hidden=false;$('waitMsg').textContent=oppName()+' disconnected · you win in '+left+'s if they don’t come back';return;
   }
@@ -1038,6 +1043,7 @@ const CHAT=DP&&DP.chat({accent:'#7fb685',
   onOpen(on){if(on)$('chatPip').hidden=true}});
 if(CHAT)CHAT.showButton(false);
 async function roomPost(body,keep){
+  if(NET.tm)return NET.tm.post(body);
   const r=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:!!keep});
   if(!r.ok){let msg='';try{msg=(await r.json()).error||''}catch(e){}throw new Error(msg||'Couldn’t reach the match server.')}
   return r.json();
@@ -1090,7 +1096,7 @@ async function netTick(){
   if(d)netPeers(d.peers||[]);
   if(!NET.alive)return;
   const inGame=online()&&screen==='game';
-  const wait=NET.again?0:!inGame?1000:(S.over||myTurn())?1500:700;
+  const wait=NET.again?0:NET.tm?(document.hidden?15000:S.over?8000:myTurn()?6000:2500):!inGame?1000:(S.over||myTurn())?1500:700;
   NET.timer=setTimeout(netTick,wait);
 }
 function setConn(ok){if(ok!==NET.connected){NET.connected=ok;render()}}
@@ -1116,7 +1122,7 @@ function netPeers(list){
   }
   if(!o){
     if(!NET.offSince)NET.offSince=Date.now();
-    if(!S.over&&NET.opp&&Date.now()-NET.offSince>45000){Q=[];S.end='left';S.over=true;S.winner=S.me;tally()}
+    if(!S.over&&NET.opp&&!NET.tm&&Date.now()-NET.offSince>45000){Q=[];S.end='left';S.over=true;S.winner=S.me;tally()}
     render();return;
   }
   NET.offSince=0;
@@ -1166,6 +1172,7 @@ function updateLobby(){
 function updateRematch(){
   const b=$('rematch');
   if(!online()){b.disabled=false;b.textContent='Run it back';return}
+  if(NET.tm){b.disabled=false;b.textContent='New match';return}
   const mine=(NET.pres.re|0)===NET.game&&NET.game>0;
   if(S.end==='left'||S.end==='quit'||!NET.oppOnline){b.textContent='Opponent offline';b.disabled=true;return}
   b.disabled=mine;
@@ -1176,6 +1183,7 @@ function netLeave(){
   if(!NET.alive&&!NET.room)return;
   NET.alive=false;clearTimeout(NET.timer);
   const room=NET.room;NET.room='';NET.game=0;
+  if(NET.tm){NET.tm=null;return}
   if(room)roomPost({room,peer:NET.me,leave:true},true).catch(()=>{});
 }
 async function quitMatch(){
@@ -1186,7 +1194,7 @@ async function quitMatch(){
   }
   netLeave();menuMode='online';show('title');
 }
-window.addEventListener('pagehide',()=>{lfgStop();if(NET.room)roomPost({room:NET.room,peer:NET.me,leave:true},true).catch(()=>{})});
+window.addEventListener('pagehide',()=>{lfgStop();if(NET.room&&!NET.tm)roomPost({room:NET.room,peer:NET.me,leave:true},true).catch(()=>{})});
 setInterval(()=>{if(online()&&screen==='game'&&!S.over&&!NET.oppOnline)render()},1000);
 
 /* ---------- wiring ---------- */
@@ -1242,7 +1250,7 @@ $('menu').onclick=()=>{
 $('leaveNo').onclick=()=>{$('leaveBox').hidden=true};
 $('leaveYes').onclick=()=>{$('leaveBox').hidden=true;quitMatch()};
 $('tomenu').onclick=()=>{if(online())netLeave();menuMode=online()?'online':'solo';show('title')};
-$('rematch').onclick=()=>{if(online()){NET.pres.re=NET.game;updateRematch();netKick()}else startSolo(false)};
+$('rematch').onclick=()=>{if(online()&&NET.tm){newTurnMatch(NET.tm.opp());return}if(online()){NET.pres.re=NET.game;updateRematch();netKick()}else startSolo(false)};
 $('chatBtn').onclick=()=>{if(CHAT)CHAT.open()};
 $('catchBtn').addEventListener('pointerdown',e=>{e.preventDefault();doCatch()});
 $('table').addEventListener('pointerdown',()=>{if(catchOpen)doCatch()}); // grab the dice right off the table
@@ -1268,12 +1276,64 @@ if(DP){
   DP.alerts.toggle($('olAlerts'),['dice'],{accent:'#7fb685',label:'Get a notification when someone wants to shoot dice.'});
 }
 
+/* ---------- take-your-turn matches (/api/turn): each player's state is kept for weeks ---------- */
+const SOC=window.DARESocial||null;
+function actor(){if(!S||S.over)return 0;return S.phase==='air'?3-S.shooter:S.phase==='roll'?S.shooter:S.ask?3-S.shooter:S.shooter}
+function tmStatus(){
+  if(!online())return{key:''};
+  const a=actor();
+  return{turn:S.over?'':a===S.me?'me':'opp',over:S.over,winner:S.over?(S.winner===S.me?'me':'opp'):'',key:(NET.localN||0)+'|'+(NET.pres.res||'')};
+}
+async function enterTurn(id,isNew){
+  if(!SOC||!ONLINE_OK)return;
+  netLeave();$('leaveBox').hidden=true;
+  const tm=SOC.turnRoom(id,tmStatus);
+  Object.assign(NET,{tm,me:SOC.peer,room:'tm-'+id,code:id,role:'',opp:null,oppNick:'',oppOnline:false,offSince:0,connected:true,game:0,full:false,oppRe:false,
+    hostColor:1,pres:{app:'dice',nick:myNick()},alive:true,joinedAt:Date.now(),oppBi:0,localN:0});
+  let d=null;
+  try{d=await tm.post({presence:NET.pres})}
+  catch(e){NET.tm=null;NET.alive=false;openOnline();$('olStatus').textContent=e.full?'That match already has two players.':(e.message||'Couldn’t open that match.');return}
+  const meta=d.meta,host=meta.players[0].peer===NET.me;NET.role=host?'h':'g';
+  const mine=(d.peers||[]).find(p=>p.peer===NET.me),opp=(d.peers||[]).find(p=>p.peer!==NET.me);
+  const mp=(mine&&mine.presence)||{},op=(opp&&opp.presence)||{};
+  const hp=host?mp:op, bi=Math.max(10,Math.min(1e6,Math.floor(hp.bi||(host?NET.buyIn:START))));
+  const mv=String(op.mv||'').length>String(mp.mv||'').length?String(op.mv||''):String(mp.mv||'');
+  NET.pres=Object.assign({app:'dice',role:NET.role,nick:myNick(),g:1,mv:''},host?{go:1,hc:1,bi}:{});
+  if(mp.res===1)NET.pres.res=1;
+  NET.game=1;Q=[];stopCpu();S=fresh('online',host?1:2,bi);lastAsk=0;
+  const toks=mv?mv.split('.'):[];let last=null;
+  if(toks.length&&toks[toks.length-1][0]==='r')last=toks.pop();   // the last roll is still in the air: play it out on screen
+  for(const t of toks)if(!apply(t))break;
+  NET.pres.mv=S.log.join('.');
+  if(meta.over&&!S.over){S.over=true;S.end=meta.winner===NET.me?'left':'quit';S.winner=meta.winner===NET.me?S.me:3-S.me}
+  if(S.over)S.tallied=true;
+  show('game');
+  if(last)enqueue([last],true,false);
+  if(DP){DP.busy=true;CHAT.reset();CHAT.attach();$('chatPip').hidden=true}
+  netPeers(d.peers||[]);render();
+  tm.post({presence:NET.pres}).catch(()=>{});
+  if(isNew)setTimeout(()=>SOC.inviteTurn('dice',id),400);
+  NET.timer=setTimeout(netTick,2500);
+}
+async function newTurnMatch(vs){
+  if(!SOC||!ONLINE_OK)return;
+  try{ls.set('dd-nick',myNick());if(DP)DP.setNick(myNick());const r=await SOC.turn.create('dice',vs);enterTurn(r.id,!vs);if(vs)setTimeout(()=>SOC.toast('<div class="t"><b>Match started</b><span>Your friend got an alert. Make your move.</span></div>',6000),900)}
+  catch(e){openOnline();$('olStatus').textContent=e.message||'Couldn’t start a match.'}
+}
+$('olTurn').onclick=()=>{startShake();newTurnMatch()};
+if(!SOC||!ONLINE_OK)$('olTurn').disabled=true;
+if(DP)DP.alerts.toggle($('olTurnAlerts'),['turns'],{accent:'#7fb685',label:'Get a notification when it’s your turn in a take-your-turn match.'});
+setInterval(()=>{if(NET.tm&&online()&&screen==='game'&&!NET.opp&&!S.over&&actor()!==S.me&&!document.querySelector('.dst'))SOC.toast('<div class="t"><b>Waiting for your friend</b><span>They haven’t opened the link yet.</span></div><button class="go">Send link</button>',9000,(t,hide)=>t.querySelector('.go').onclick=()=>{hide();SOC.inviteTurn('dice',NET.tm.id)})},45000);
+
 /* ---------- boot ---------- */
-window.__dd={get catchOpen(){return catchOpen},doCatch,kick:()=>{render();maybeCpu()},get S(){return S},setPick:v=>{pick=v},postWager,doRoll,myTurn};
+window.__dd={get NET(){return NET},get catchOpen(){return catchOpen},doCatch,kick:()=>{render();maybeCpu()},get S(){return S},setPick:v=>{pick=v},postWager,doRoll,myTurn};
 show('title');
 window.DAREBOOT&&DAREBOOT.ready();
 if(DP&&DP.joinCode()){const c=DP.joinCode();DP.clearJoin();if(ONLINE_OK)joinOpen(c)}
+else if(SOC&&SOC.turnParam()){const t=SOC.turnParam();SOC.clearTurnParam();if(ONLINE_OK)enterTurn(t)}
+else if(SOC&&SOC.newTurnParam()){const n=SOC.newTurnParam();SOC.clearNewTurn();if(ONLINE_OK)newTurnMatch(n.vs)}
 })();
 </script>
+<script>(function(){var S=window.DARESocial;if(!S)return;var $=function(i){return document.getElementById(i)};try{S.attach($('olCopy'),function(){return $('olCodeShow').textContent})}catch(e){}})()</script>
 </body>
 </html>

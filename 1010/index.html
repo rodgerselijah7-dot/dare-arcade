@@ -13,6 +13,8 @@
 <link rel="icon" href="/1010/icon-192.png">
 <link rel="apple-touch-icon" href="/1010/apple-touch-icon.png">
 <title>DARE 1010</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="DARE 1010 — DARE Arcade"><meta property="og:description" content="Drag blocks onto a 10 by 10 board, fill rows and columns to clear them, and keep going as long as the pieces fit."><meta property="og:image" content="https://darearcade.vercel.app/og/1010.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/1010/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Manrope:wght@500;700;800&display=swap">
 <style>
@@ -323,7 +325,7 @@ $('tray').addEventListener('pointerup',endDrag);
 $('tray').addEventListener('pointercancel',()=>{if(drag){drag.ok=false;endDrag()}});
 
 /* ---------- screens ---------- */
-function showOver(){
+function showOver(){try{window.DARESocial&&DARESocial.score(G.score)}catch(e){}
   const o=$('over');o.hidden=false;
   const nb=G.score>=best&&G.score>0;
   o.innerHTML='<div><h2>No room left</h2><p>'+fmt(G.score)+' points'+(nb?' · new best!':'')+'</p><div class="row"><button class="btn" id="oMenu">Menu</button><button class="btn big" id="oAgain">Play again</button></div></div>';

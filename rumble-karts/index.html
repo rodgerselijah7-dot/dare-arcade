@@ -12,6 +12,8 @@
 <link rel="icon" href="/rumble-karts/icon-192.png">
 <link rel="apple-touch-icon" href="/rumble-karts/apple-touch-icon.png">
 <title>Rumble Karts — Dontae Amare</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Rumble Karts — DARE Arcade"><meta property="og:description" content="A 3D kart racer: 8 racers, 4 tracks with hidden shortcuts, 13 items, Grand Prix, time trial and online races with up to 8 friends."><meta property="og:image" content="https://darearcade.vercel.app/og/rumble-karts.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/rumble-karts/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;600;700;800&family=Saira:ital,wdth,wght@0,50..125,100..900;1,50..125,100..900&display=swap">
@@ -3088,7 +3090,7 @@ function netUI(){
   $('netClsB').onclick=()=>{NET.cfg.cls=(NET.cfg.cls+1)%3;AU.sfxPlay('nav');renderNetLobby();};
   $('netCpuB').onclick=()=>{NET.cfg.cpu=!NET.cfg.cpu;AU.sfxPlay('nav');renderNetLobby();};
   $('netChar').onclick=()=>{AU.sfxPlay('click');G.mode='online';openScreen('charScr');S.state='char';setupShowroom('char');renderChars();};
-  $('netInvite').onclick=()=>{const url=location.origin+location.pathname+'?join='+NET.code;try{(navigator.share?navigator.share({title:'Rumble Karts',text:'Race me in Rumble Karts. Room '+NET.code,url}):navigator.clipboard.writeText(url).then(()=>netStatus('Invite link copied.'))).catch(()=>{});}catch(e){}};
+  $('netInvite').onclick=()=>{if(window.DARESocial&&ARCADE){DARESocial.challengeLive(NET.code);return}const url=location.origin+location.pathname+'?join='+NET.code;try{(navigator.share?navigator.share({title:'Rumble Karts',text:'Race me in Rumble Karts. Room '+NET.code,url}):navigator.clipboard.writeText(url).then(()=>netStatus('Invite link copied.'))).catch(()=>{});}catch(e){}};
   if(DP&&ARCADE){try{DP.openList($('netOpen'),'rumble-karts',m=>{openNet();netJoin(m.code);});DP.feed({accent:'#ffd60a',onJoin:m=>m.game==='rumble-karts'?(openNet(),netJoin(m.code),true):false});
       DP.alerts.toggle($('netAlerts'),['rumble-karts'],{accent:'#ffd60a',label:'Get a notification when someone opens a Rumble Karts room.'});
       CHAT=DP.chat?DP.chat({accent:'#ffd60a',pos:{right:'14px',bottom:'calc(env(safe-area-inset-bottom,0px) + 14px)'},quick:['Good luck','Nice!','GG','One more','Watch out 🚀','😂','🔥']}):null;}catch(e){CHAT=null;}}

@@ -12,6 +12,8 @@
 <link rel="icon" href="/dead-rise/icon-192.png">
 <link rel="apple-touch-icon" href="/dead-rise/apple-touch-icon.png">
 <title>Dead Rise — Dontae Amare</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Dead Rise — DARE Arcade"><meta property="og:description" content="A 3D zombie survival shooter across five areas with 15 weapons, 10 power-ups and a boss every fifth wave."><meta property="og:image" content="https://darearcade.vercel.app/og/dead-rise.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/dead-rise/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Chakra+Petch:wght@400;600;700&display=swap">
@@ -1372,7 +1374,7 @@ function quitToTitle(){
 }
 function toMenu(){state='menu';app.classList.remove('playing');firing=false;releaseTouches();travelT=-1;waveActive=false;bossPending=false;bossZ=null;$('fade').classList.remove('on');show('pauseS',false);show('over',false);show('arsenal',false);show('hud',false);$('boss').hidden=true;el.cross.hidden=true;el.banner.classList.remove('go');el.toast.classList.remove('go');tintT=0;$('tint').style.background='transparent';$('bestN').textContent=best.toLocaleString();setupMenuScene();show('menu',true);if(document.pointerLockElement)document.exitPointerLock();if(wl){wl.release().catch(()=>{});wl=null;}}
 function die(){state='dying';app.classList.remove('playing');dyingT=0;firing=false;netPaused=false;show('pauseS',false);releaseTouches();if(document.pointerLockElement)document.exitPointerLock();}
-function gameOver(why){
+function gameOver(why){try{window.DARESocial&&DARESocial.score(score)}catch(e){}
   const wasNet=!!(NETM&&NETM.live);if(NETM)netEndLocal();
   state='over';show('hud',false);el.cross.hidden=true;show('pauseS',false);netPaused=false;
   const nb=score>best;if(nb){best=score;try{localStorage.setItem('deadrise_best',best);}catch(e){}}
@@ -1999,5 +2001,6 @@ if(DP&&ARCADE){try{
 }catch(e){}}
 })();
 </script>
+<script>(function(){var S=window.DARESocial;if(!S)return;var $=function(i){return document.getElementById(i)};try{S.attach($('oCopy'),function(){return $('oCodeTxt').textContent})}catch(e){}})()</script>
 </body>
 </html>

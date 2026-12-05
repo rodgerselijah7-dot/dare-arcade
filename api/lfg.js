@@ -4,7 +4,7 @@
 // POST { op:"post",   game, code, nick, peer, ep? } -> post an open match; alerts everyone subscribed to that game
 // POST { op:"keep",   game, code, peer }            -> keep it open (the host's game calls this every ~45s)
 // POST { op:"cancel", game, code, peer }            -> take it down (opponent found, or host left)
-// POST { op:"sub",    sub, games:[...] }            -> turn on match alerts for this device
+// POST { op:"sub",    sub, games:[...], peer }      -> turn on match alerts for this device ("turns" = your-turn alerts for this player)
 // POST { op:"unsub",  endpoint }                    -> turn them off
 // POST { op:"move",   old, sub }                    -> the phone replaced its push address; carry its games over
 //
@@ -133,9 +133,11 @@ module.exports = async (req, res) => {
         games = prev.games || [];
         if (oldId !== subId(s.endpoint)) await redis("HDEL", "arc:push", oldId);
       }
-      games = [...new Set(games.filter(g => GAMES[g]))];
+      games = [...new Set(games.filter(g => GAMES[g] || g === "turns"))];   // "turns": your-turn alerts for take-your-turn matches (/api/turn)
       if (!games.length) return res.status(400).json({ error: "Pick a game." });
       await redis("HSET", "arc:push", subId(s.endpoint), JSON.stringify({ sub: { endpoint: String(s.endpoint), keys: { p256dh: keys.p256dh, auth: keys.auth } }, games, t: Date.now() }));
+      const who = String(b.peer || "");   // lets /api/turn alert this player on every phone they turned alerts on from
+      if (PEER.test(who)) { await redis("SADD", "arc:pushpeer:" + who, subId(s.endpoint)); await redis("EXPIRE", "arc:pushpeer:" + who, 45 * 86400); }
       return res.status(200).json({ ok: true, games });
     }
     if (op === "unsub") {

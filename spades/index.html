@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0d">
 <title>Spades</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Spades — DARE Arcade"><meta property="og:description" content="The classic partnership card game, against the computer or online with friends."><meta property="og:image" content="https://darearcade.vercel.app/og/spades.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/spades/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <link rel="manifest" href="/spades/manifest.webmanifest">
 <link rel="icon" href="/spades/icon-192.png">
 <link rel="apple-touch-icon" href="/spades/apple-touch-icon.png">
@@ -262,6 +264,8 @@ table.sum th{color:var(--gold2);font-family:'Bebas Neue';font-size:20px;font-wei
     <div class="lab">Your name</div>
     <input class="field" id="olNick" maxlength="16" placeholder="What should we call you?" autocomplete="nickname">
     <button class="btn gold" id="olCreate">CREATE A ROOM</button>
+    <button class="btn ghost" id="olTurn">TAKE-YOUR-TURN GAME<small>Play by text. Bots hold the empty seats</small></button>
+    <div id="olTurnAlerts"></div>
     <div class="joinrow"><input class="field code" id="olCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn ghost" id="olJoin">JOIN</button></div>
     <button class="btn ghost" id="olFind" hidden>FIND PLAYERS<small>Post your room so anyone can join</small></button>
     <p class="note" id="olStatus"></p>
@@ -515,6 +519,7 @@ function commit(){
   G.v++;render();
   if(NET.on&&NET.role==='h')pushPres({st:G});
   if(MODE==='solo')ls.set('spades-save',G);
+  if(MODE==='turn')tmSave();
 }
 function getInput(p,kind,tok){
   G.turn=p;G.ph=kind;commit();
@@ -558,6 +563,7 @@ function startDirector(){const tok=++RUN;PEND=null;runHand(tok);}
 function nextHand(){
   if(G.over!=null){const o={target:G.target,blind:G.bn,nil:G.nil,skill:G.skill,clock:G.clock};G=newG(G.seats,o);}
   if(NET.on&&NET.role==='h')fillSeats();
+  if(MODE==='turn'&&G.over!=null){const f=G.seats.find(x=>!x.bot&&x.id!==SOC.peer);newTurnMatch(f?f.id:'');return;}
   deal();resetView();startDirector();
 }
 function scoreHand(){
@@ -801,7 +807,7 @@ function renderSummary(){
   const final=G.over!=null;
   $('rTitle').textContent=isTut()?'Tutorial Done':final?(G.over===U?'You Win!':'They Win'):`Hand ${G.hand} Over`;
   $('rNote').textContent=S.notes.join(' · ');
-  const boss=MODE!=='guest';
+  const boss=MODE==='turn'?tmBoss()===MY:MODE!=='guest';
   $('btnNext').hidden=!boss;$('rWait').hidden=boss;$('btnNext2').hidden=true;$('rCoach').hidden=!isTut();$('btnSheet2').hidden=isTut();
   if(isTut()){
     const tb=S.T[U],tt=S.tt[U];
@@ -811,9 +817,10 @@ function renderSummary(){
   }else if(final){
     $('btnNext').textContent='PLAY AGAIN';$('btnNext').onclick=()=>{show('ovRound',false);nextHand();};
     $('rWait').textContent='Waiting for the host to start another game…';
+    if(MODE==='turn'){$('btnNext').textContent='NEW MATCH';$('rWait').textContent='Good game. Either of you can start a new match.';$('btnNext').hidden=false;$('rWait').hidden=true;}
   }else{
     $('btnNext').textContent='NEXT HAND';$('btnNext').onclick=()=>{show('ovRound',false);nextHand();};
-    $('rWait').textContent='Waiting for the host to deal the next hand…';
+    $('rWait').textContent=MODE==='turn'?`Waiting for ${G.seats[tmBoss()].n} to deal the next hand…`:'Waiting for the host to deal the next hand…';
   }
   const k=G.g+':'+G.hand+':'+G.ph;
   if(roundShownKey!==k){
@@ -899,7 +906,7 @@ function beginTutHand(){
 }
 function hideAll(){document.querySelectorAll('.overlay').forEach(o=>o.classList.remove('show'));}
 function toTitle(){
-  RUN++;PEND=null;leaveNet();G=null;MODE='';$('trick').innerHTML='';$('hand').innerHTML='';$('coach').hidden=true;$('status').textContent='';$('lastBtn').hidden=true;$('hint').textContent='';
+  RUN++;PEND=null;leaveNet();tmLeave();G=null;MODE='';$('trick').innerHTML='';$('hand').innerHTML='';$('coach').hidden=true;$('status').textContent='';$('lastBtn').hidden=true;$('hint').textContent='';
   ['vN','vW','vE'].forEach(id=>{const e=$(id);e.querySelector('.backs').innerHTML='';e.querySelector('.name').textContent='';e.querySelector('.stat').textContent='';e.querySelector('.avatar').textContent='';e.classList.remove('turn');e.querySelector('.dchip').hidden=true;});
   $('vS').querySelector('.stat').textContent='';$('vS').querySelector('.dchip').hidden=true;
   hideAll();titleScreen();
@@ -1132,6 +1139,101 @@ function hostStart(){
 }
 function joinOpen(code){leaveNet();openOnline();$('olCode').value=code;enterRoom(code,'g');return true;}
 
+/* ================= take-your-turn games (/api/turn) =================
+   Whoever's turn it is runs the table on their own phone: their move, then the bots' moves, until it reaches another
+   person's seat. The table is saved with the match, and the next person picks it up from there whenever they open it.
+   Seats fill in the order people open the link: 2nd player across the table as an opponent, 3rd as your partner, 4th as theirs. */
+const SOC=window.DARESocial||null;
+const TM={tm:null,sq:0,saves:0,timer:0,inflight:false,again:false};
+const SEAT_ORDER=[0,1,2,3];
+function nextActor(){
+  if(!G)return -1;
+  if(G.ph==='score'||G.ph==='over')return tmBoss();
+  if(G.ph==='bid'){for(let i=1;i<=4;i++){const p=(G.dealer+i)%4;if(G.bids[p]==null)return p;}}
+  if(G.ph==='bid'||G.ph==='play'){if(G.leader==null)return (G.dealer+1)%4;return G.trick.length<4?(G.leader+G.trick.length)%4:winnerOf(G.trick)[0];}
+  return -1;
+}
+function tmBoss(){for(let i=1;i<=4;i++){const p=(G.dealer+i)%4;if(!G.seats[p].bot)return p;}return 0;}
+function tmStatus(){
+  if(MODE!=='turn'||!G)return{key:''};
+  const over=G.over!=null,a=nextActor(),s=a>=0?G.seats[a]:null;
+  const winTeam=over?G.seats.filter((x,i)=>team(i)===G.over&&x.id).map(x=>x.id):null;
+  return{turn:over?'':(s&&!s.bot?s.id:''),over,winner:over?(winTeam&&winTeam[0])||'':'',winTeam,key:String(TM.saves)};
+}
+function tmSave(){TM.saves++;TM.sq++;tmPost();}
+async function tmPost(){
+  if(!TM.tm)return;
+  if(TM.inflight){TM.again=true;return;}
+  TM.inflight=true;TM.again=false;clearTimeout(TM.timer);
+  let d=null;
+  try{d=await TM.tm.post({presence:{app:'spades',nick:cfg.nick||'Player',st:G,sq:TM.sq}});}catch(e){}
+  TM.inflight=false;
+  if(!TM.tm)return;
+  if(d)tmPeers(d.peers||[]);
+  if(TM.again)return tmPost();
+  const mine=G&&nextActor()===MY;
+  TM.timer=setTimeout(tmPost,document.hidden?15000:mine||!G?7000:3000);
+}
+function tmPeers(list){
+  let best=null;
+  for(const p of list){const pr=p.presence||{};if(pr.st&&pr.st.seats&&(pr.sq|0)>TM.sq&&(!best||(pr.sq|0)>(best.sq|0)))best=pr;}
+  if(best)tmAdopt(best.st,best.sq|0);
+  else if(G&&MY<0)tmClaim();
+}
+function tmAdopt(st,sq){
+  RUN++;PEND=null;
+  const fresh=!G||G.g!==st.g;
+  G=JSON.parse(JSON.stringify(st));TM.sq=sq;
+  MY=G.seats.findIndex(x=>x.id===SOC.peer);
+  if(fresh){resetView();hideAll();DEALT='';}
+  if(MY<0&&tmClaim())return;
+  render();tmMaybeRun();
+}
+function tmClaim(){ // take the next bot seat
+  const nick=cfg.nick||'Player',i=SEAT_ORDER.find(k=>G.seats[k].bot&&!G.seats.some(x=>x.id===SOC.peer));
+  if(i==null){toast('This table is full');return false;}
+  G.seats[i]={n:nick,id:SOC.peer};MY=i;resetView();hideAll();
+  toast('You took a seat');G.v++;render();tmSave();tmMaybeRun();return true;
+}
+function tmMaybeRun(){
+  if(MODE!=='turn'||!G||G.over!=null||(G.ph!=='bid'&&G.ph!=='play'))return;
+  const a=nextActor();if(a<0)return;
+  const s=G.seats[a],stale=TM.tm&&TM.tm.meta&&Date.now()-(TM.tm.meta.updated||0)>20000;
+  const lastMine=TM.tm&&TM.tm.meta&&TM.tm.meta.lastMover===SOC.peer;
+  if(a===MY||(s.bot&&(lastMine||stale||TM.saves>0))){G.turn=-1;startDirector();}
+}
+function tmLeave(){if(!TM.tm)return;TM.tm=null;clearTimeout(TM.timer);}
+async function enterTurn(id,isNew){
+  if(!SOC||!ON_SITE)return;
+  leaveNet();tmLeave();RUN++;PEND=null;
+  const tm=SOC.turnRoom(id,tmStatus);
+  let d=null;
+  try{d=await tm.post({presence:{app:'spades',nick:cfg.nick||'Player'}});}
+  catch(e){openOnline();$('olStatus').textContent=e.full?'That table already has four players.':(e.message||"Couldn't open that game.");return;}
+  Object.assign(TM,{tm,sq:0,saves:0,inflight:false,again:false});
+  MODE='turn';G=null;MY=-1;hideAll();
+  let best=null;for(const p of d.peers||[]){const pr=p.presence||{};if(pr.st&&pr.st.seats&&(!best||(pr.sq|0)>(best.sq|0)))best=pr;}
+  if(best){tmAdopt(best.st,best.sq|0);}
+  else if(d.meta.players[0].peer===SOC.peer){ // a brand-new table
+    G=newG([{n:cfg.nick||'You',id:SOC.peer},{n:'Bot 1',bot:1},{n:'Bot 2',bot:1},{n:'Bot 3',bot:1}],{target:cfg.target,blind:cfg.blind,nil:cfg.nil,skill:2,clock:0});
+    MY=0;deal();resetView();startDirector();
+  }else{toast('Waiting for the table…');}
+  if(isNew)setTimeout(()=>SOC.inviteTurn('spades',id),500);
+  TM.timer=setTimeout(tmPost,2500);
+}
+async function newTurnMatch(vs){
+  if(!SOC||!ON_SITE)return;
+  const nick=cleanNick($('olNick').value)||cfg.nick||(DP&&DP.nick&&DP.nick())||'';
+  if(!nick){openOnline();$('olStatus').textContent='Add your name first.';$('olNick').focus();return;}
+  cfg.nick=nick;saveCfg();if(DP&&DP.setNick)DP.setNick(nick);
+  try{const r=await SOC.turn.create('spades',vs);enterTurn(r.id,!vs);if(vs)setTimeout(()=>SOC.toast('<div class="t"><b>Match started</b><span>Your friend got an alert. Make your move.</span></div>',6000),900);}
+  catch(e){openOnline();$('olStatus').textContent=e.message||"Couldn't start a game.";}
+}
+$('olTurn').onclick=()=>{beep(520,.05);newTurnMatch();};
+$('olTurn').hidden=!(SOC&&ON_SITE);
+if(DP&&ON_SITE&&DP.alerts&&DP.alerts.toggle)DP.alerts.toggle($('olTurnAlerts'),['turns'],{accent:'#d4af37',label:'Get a notification when it’s your turn in a take-your-turn game.'});
+setInterval(()=>{if(MODE==='turn'&&G&&G.seats.filter(x=>!x.bot).length<2&&G.over==null&&nextActor()!==MY&&!G.seats[nextActor()]?.bot&&!document.querySelector('.dst'))SOC.toast('<div class="t"><b>Waiting for a friend</b><span>Nobody else has opened the link yet.</span></div><button class="go">Send link</button>',9000,(t,hide)=>t.querySelector('.go').onclick=()=>{hide();SOC.inviteTurn('spades',TM.tm.id)});},45000);
+
 /* ================= audio ================= */
 let actx=null,noiseBuf=null;
 function ac(){if(!cfg.sound)return null;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx;}catch(e){return null;}}
@@ -1217,8 +1319,12 @@ if(DP&&ON_SITE){
   if(DP.joinCode&&DP.joinCode()){const c=DP.joinCode();DP.clearJoin();openOnline();$('olCode').value=c;
     if(cfg.nick||DP.nick()){$('olNick').value=cfg.nick||DP.nick();enterRoom(c,'g');}else $('olStatus').textContent='Add your name, then tap Join.';}
 }
-window.__spades={get G(){return G},get MY(){return MY},get MODE(){return MODE}};
+if(SOC&&SOC.newTurnParam()&&ON_SITE){const n=SOC.newTurnParam();SOC.clearNewTurn();if(!cfg.nick){cfg.nick=cleanNick((DP&&DP.nick())||SOC.nick()||'')||'Player';saveCfg();}$('olNick').value=cfg.nick;hideAll();newTurnMatch(n.vs);}
+else if(SOC&&SOC.turnParam()&&ON_SITE){const t=SOC.turnParam();SOC.clearTurnParam();
+  if(!cfg.nick){cfg.nick=cleanNick((DP&&DP.nick())||(SOC.nick&&SOC.nick())||'')||'Player';saveCfg();}hideAll();enterTurn(t);}
+window.__spades={get G(){return G},get MY(){return MY},get MODE(){return MODE},act:a=>act(a),get PEND(){return PEND},get TM(){return TM},legal:p=>legal(p)};
 })();
 </script>
+<script>(function(){var S=window.DARESocial;if(!S)return;var $=function(i){return document.getElementById(i)};try{S.attach($('olCopy'),function(){return $('olCodeShow').textContent})}catch(e){}})()</script>
 </body>
 </html>

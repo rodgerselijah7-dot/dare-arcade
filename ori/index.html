@@ -12,6 +12,8 @@
 <link rel="icon" href="/ori/icon-192.png">
 <link rel="apple-touch-icon" href="/ori/apple-touch-icon.png">
 <title>ORI — Dontae Amare</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="ORI — DARE Arcade"><meta property="og:description" content="18 five-block shapes, 30 levels across six zones."><meta property="og:image" content="https://darearcade.vercel.app/og/ori.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/ori/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;800&display=swap');
 :root{
@@ -1127,7 +1129,7 @@ function initGame(startZone=0){
   if(startZone>0)showLevelBadge(false,true);
   lastTick=performance.now();rafId=requestAnimationFrame(gameLoop);
 }
-function endGame(){
+function endGame(){try{window.DARESocial&&DARESocial.score(score)}catch(e){}
   gameOver=true;cancelLD();
   if(rcAnim){cancelAnimationFrame(rcAnim);rcAnim=null;}
   const best=getBest();if(score>best)setBest(score);

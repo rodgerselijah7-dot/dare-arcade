@@ -13,6 +13,8 @@
 <link rel="icon" href="/game-day/icon-192.png">
 <link rel="apple-touch-icon" href="/game-day/apple-touch-icon.png">
 <title>Game Day</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Game Day — DARE Arcade"><meta property="og:description" content="NBA and NFL trivia from 2000 to 2026: a Daily Huddle, classic rounds that get harder as you streak, the Two-Minute Drill, and head-to-head races online."><meta property="og:image" content="https://darearcade.vercel.app/og/game-day.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/game-day/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
@@ -868,7 +870,7 @@ function next(){if(!S||!S.locked||S.mode==='drill')return;S.i++;if(S.i<S.n)load(
 function gradeOf(right,n){const p=n?right/n:0;return p>=1?'S':p>=.8?'A':p>=.6?'B':p>=.4?'C':'D'}
 const TITLE={S:'Hall of Famer',A:'All-Pro',B:'Starter',C:'Rotation player',D:'Practice squad'};
 const VERDICT={S:'Perfect. You know these leagues front to back.',A:'Elite. Only a couple got past you.',B:'Solid. You know the big moments, now get the deep cuts.',C:'Half right. Run it back and the film room notes will stick.',D:'Rough game. Every answer comes with a note, so the next one goes better.'};
-function finish(){
+function finish(){if(S.mode!=='online')try{window.DARESocial&&DARESocial.score(S.score)}catch(e){}
   cancelAnimationFrame(raf);clearTimeout(advT);
   if(S.mode==='drill')S.n=S.log.length;
   show('end');
@@ -1137,5 +1139,6 @@ if(DP&&DP.joinCode()){show('home')}else goLanding();
 if(DP&&DP.joinCode()){const c=DP.joinCode();DP.clearJoin();if(ONLINE_OK)joinOpen(c)}
 }
 </script>
+<script>(function(){var S=window.DARESocial;if(!S)return;var $=function(i){return document.getElementById(i)};try{S.attach($('olCopy'),function(){return $('olCodeShow').textContent})}catch(e){}})()</script>
 </body>
 </html>

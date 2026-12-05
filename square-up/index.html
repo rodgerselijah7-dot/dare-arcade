@@ -12,6 +12,8 @@
 <link rel="icon" href="/square-up/icon-192.png">
 <link rel="apple-touch-icon" href="/square-up/apple-touch-icon.png">
 <title>Square Up — Dontae Amare</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Square Up — DARE Arcade"><meta property="og:description" content="A top-down zombie wave shooter across five Fort Worth maps, with combo-unlocked gear, grenades, perks and a boss every fifth wave."><meta property="og:image" content="https://darearcade.vercel.app/og/square-up.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/square-up/"><meta name="twitter:card" content="summary_large_image">
+<script src="/dare-social.js?v=1"></script>
 <style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}img{max-width:100%}[hidden]{display:none!important}
 .to-arcade{align-self:flex-start;color:var(--gold);text-decoration:none;font-weight:700;font-size:12px;letter-spacing:.14em;padding:4px 0}
 .to-arcade:focus-visible{outline:2px solid var(--gold);outline-offset:2px}</style>
@@ -1012,7 +1014,7 @@ function renderBoard(el,mine){el.innerHTML='';if(!board.length)return;const h=do
   board.forEach((r,i)=>{const d=document.createElement('div');if(mine&&r.id===mine)d.className='me';const mn=(MAPS.find(m=>m.id===r.m)||{}).name;d.innerHTML=`<span>${i+1}. Wave ${r.w}${mn?' · '+mn:''}${r.co?' · co-op':''}</span><span>${r.s.toLocaleString()}</span>`;el.appendChild(d)})}
 renderBoard($('boardTitle'));
 function gameOver(stats){if(state==='over')return;const wasHost=isHost();state='over';musicLive=false;sticks.L=sticks.R=null;mouse.down=false;menuOpen=false;$('pauseOv').hidden=true;$('downMsg').hidden=true;$('waitMsg').hidden=true;
-  if(stats){score=stats.s|0;wave=stats.w|0;kills=stats.k|0;topCombo=stats.c|0;runT=+stats.t||runT}
+  if(stats){score=stats.s|0;wave=stats.w|0;kills=stats.k|0;topCombo=stats.c|0;runT=+stats.t||runT}try{window.DARESocial&&DARESocial.score(score)}catch(e){}
   if(wasHost){try{NETM.rm.emit('end',{mid:NETM.mid,s:score,w:wave,k:kills,c:topCombo,t:Math.round(runT),acc:PL.map(q=>q.shots?Math.round((q.hits||0)/q.shots*100):0)})}catch(e){}hostTick(true)}
   const co=PL.length>1;if(NETM)NETM.live=false;
   const had=FITS.filter(f=>f.ok()).map(f=>f.id);LS.kills+=co?Math.round(kills/PL.length):kills;LS.best=Math.max(LS.best,wave);saveLS();const nu=FITS.filter(f=>f.ok()&&!had.includes(f.id));$('unlockTxt').hidden=!nu.length;if(nu.length)$('unlockTxt').textContent='New fit unlocked: '+nu.map(f=>f.name).join(', ');
@@ -1899,5 +1901,6 @@ if(DP&&ARCADE){try{
 }catch(e){}}
 })();
 </script>
+<script>(function(){var S=window.DARESocial;if(!S)return;var $=function(i){return document.getElementById(i)};try{S.attach($('oCopy'),function(){return $('oCodeTxt').textContent})}catch(e){}})()</script>
 </body>
 </html>

@@ -294,7 +294,7 @@
     supported() { return ONLINE && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; },
     isIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); },
     standalone() { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; },
-    games() { return (ls.get("dare-alert-games") || "").split(",").filter(g => GAMES[g]); },
+    games() { return (ls.get("dare-alert-games") || "").split(",").filter(g => GAMES[g] || g === "turns"); },
     async reg() { return navigator.serviceWorker.register("/sw.js", { scope: "/" }); },
     async endpoint() {
       if (!this.supported()) return null;
@@ -311,7 +311,7 @@
       let sub = await reg.pushManager.getSubscription();
       if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(feedState.key) });
       const all = [...new Set([...this.games(), ...games])];
-      await api({ op: "sub", sub: sub.toJSON(), games: all });
+      await api({ op: "sub", sub: sub.toJSON(), games: all, peer });
       ls.set("dare-alert-games", all.join(",")); ls.set("dare-alert-ep", sub.endpoint); ls.set("dare-alert-sync", String(Date.now()));
       return all;
     },
@@ -332,7 +332,7 @@
         }
         const last = +ls.get("dare-alert-sync") || 0;
         if (fresh || sub.endpoint !== ls.get("dare-alert-ep") || Date.now() - last > 12 * 3600e3) {
-          await api({ op: "sub", sub: sub.toJSON(), games: this.games() });
+          await api({ op: "sub", sub: sub.toJSON(), games: this.games(), peer });
           ls.set("dare-alert-ep", sub.endpoint); ls.set("dare-alert-sync", String(Date.now()));
         }
       } catch (e) {} finally { syncing = false; }
@@ -342,7 +342,7 @@
       const reg = this.supported() ? await navigator.serviceWorker.getRegistration("/") : null;
       const sub = reg && await reg.pushManager.getSubscription();
       if (sub) {
-        if (left.length) await api({ op: "sub", sub: sub.toJSON(), games: left });
+        if (left.length) await api({ op: "sub", sub: sub.toJSON(), games: left, peer });
         else { await api({ op: "unsub", endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe().catch(() => {}); ls.set("dare-alert-ep", ""); }
       }
       ls.set("dare-alert-games", left.join(","));
