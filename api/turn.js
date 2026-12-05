@@ -3,8 +3,7 @@
 // A match works like a live room (/api/room) whose players' states are kept for weeks instead of seconds, so each
 // player can make a move and leave; the other opens the link (or the "your turn" alert) whenever they're ready.
 //
-// POST { op:"create", game, peer, nick, invite?, open? }       -> { id, meta }   (invite = a friend's peer: alerts them;
-//                                                                  open = no seat taken: the first to open the link sits first)
+// POST { op:"create", game, peer, nick, invite? }              -> { id, meta }   (invite = a friend's peer: alerts them)
 // POST { op:"sync", id, peer, nick, presence, turn, over, winner, moved }
 //        stores this player's state; joins an open seat if there is one; turn = peer whose move it is,
 //        over/winner = the game's result (winner = a peer or "draw"); moved = this sync carries a new move
@@ -101,10 +100,8 @@ module.exports = async (req, res) => {
       const game = String(b.game || ""); if (!GAMES[game]) return res.status(400).json({ error: "Unknown game." });
       if (!(await rateLimit(`turn-new:${ip}`, 30, 3600)).ok) return res.status(429).json({ error: "You've started a lot of matches. Try again later." });
       let id = newId(); for (let i = 0; i < 4 && (await redis("EXISTS", "arc:tm:" + id)); i++) id = newId();
-      // open: no seat is taken yet, and whoever opens the link first sits first (the iMessage app sends these)
-      const open = b.open === true, now = Date.now();
-      const m = { id, game, players: open ? [] : [{ peer, nick: cleanNick(b.nick) }], created: now, updated: now, turn: open ? "" : peer, over: false, winner: "", lastMover: "", moves: 0 };
-      await putMeta(m); if (!open) await touchList(peer, id, now);
+      const now = Date.now(), m = { id, game, players: [{ peer, nick: cleanNick(b.nick) }], created: now, updated: now, turn: peer, over: false, winner: "", lastMover: "", moves: 0 };
+      await putMeta(m); await touchList(peer, id, now);
       const vs = String(b.invite || "");   // a friend from your list: the match shows up in their tray and they get an alert
       if (PEER.test(vs) && vs !== peer && (await redis("HEXISTS", "arc:fr:" + peer, vs))) {
         m.invited = vs; await putMeta(m); await touchList(vs, id, now);

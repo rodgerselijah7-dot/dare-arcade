@@ -328,4 +328,3 @@ Every push to `main` redeploys automatically.
 - **Your games** in the lobby lists your matches (your move first) and your friends with head-to-head records. Pick a
   game next to a friend to start a match and alert them.
 - **Add to Home Screen tip** shows on phones after the first good game (a new best score), at most every 14 days.
-- **iMessage app:** source in `/imessage` (untested, needs a Mac and Xcode). Not deployed to the site.
