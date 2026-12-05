@@ -1,9 +1,23 @@
 {
   "crons": [
-    { "path": "/api/acres?cron=1", "schedule": "*/5 * * * *" }
+    {
+      "path": "/api/acres?cron=1",
+      "schedule": "*/5 * * * *"
+    }
   ],
   "rewrites": [
-    { "source": "/s/:g", "destination": "/api/share?g=:g" },
-    { "source": "/s/:g/:t/:v", "destination": "/api/share?g=:g&t=:t&v=:v" }
-  ]
+    {
+      "source": "/s/:g",
+      "destination": "/api/share?g=:g"
+    },
+    {
+      "source": "/s/:g/:t/:v",
+      "destination": "/api/share?g=:g&t=:t&v=:v"
+    }
+  ],
+  "functions": {
+    "api/card.js": {
+      "includeFiles": "api/_card.bin"
+    }
+  }
 }

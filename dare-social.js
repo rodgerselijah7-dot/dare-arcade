@@ -100,7 +100,21 @@
 
   const shareGame = (game = GAME) => share({ title: gameName(), text: `Play ${gameName()} with me in the DARE Arcade.`, url: link(game) });
   const challengeLive = (code, game = GAME) => share({ title: `Play ${gameName()} with me`, text: `I'm in a ${gameName()} match. Tap to join me:`, url: link(game, "j", String(code).toUpperCase()) });
-  const inviteTurn = (game, id) => share({ title: `${NAMES[game] || gameName()} match`, text: `Your move in ${NAMES[game] || gameName()}. Play whenever you're ready:`, url: link(game, "m", id) });
+  // k = how many moves the match has: a new link per move, so the chat shows a fresh picture of the board each time
+  const inviteTurn = (game, id, k, text) => share({ title: `${NAMES[game] || gameName()} match`, text: text || `Your move in ${NAMES[game] || gameName()}. Play whenever you're ready:`, url: link(game, "m", id, { k: k || 0 }) });
+  // After your move: offer to text it, so each move lands in the chat like a game bubble
+  let sentOnce = false;
+  function offerSend(meta) {
+    if (!meta || document.querySelector(".dso")) return;
+    const g = NAMES[meta.game] || gameName(), others = meta.players.filter(p => p.peer !== peer), who = others.map(p => p.nick).join(" & ");
+    let head, sub, msg;
+    if (meta.over) { const won = meta.winner === peer || (meta.winTeam && meta.winTeam.includes(peer)); head = won ? "You won!" : meta.winner === "draw" ? "It's a draw" : "Game over"; sub = `Let ${who || "them"} know.`; msg = won ? `GG. I won our ${g} match. Rematch?` : `Our ${g} match is over. Rematch?`; }
+    else if (!others.length) { if (sentOnce) return; head = "Your move is in"; sub = "Text the link so a friend can play."; msg = `I made my move in ${g}. Your turn:`; }
+    else { head = "Your move is in"; sub = `Text ${who} so they know it's their turn.`; msg = `I made my move in ${g}. Your turn:`; }
+    sentOnce = true;
+    toast(`<div class="t"><b>${esc(head)}</b><span>${esc(sub)}</span></div><button class="go">Text it</button>`, 15000,
+      (t, hide) => t.querySelector(".go").onclick = () => { hide(); inviteTurn(meta.game, meta.id, meta.moves, msg); });
+  }
 
   // Puts a "Challenge a friend" button next to a game's "Copy code" button: same look, shown and hidden with it.
   function attach(btn, getCode, opts) {
@@ -205,7 +219,10 @@
 
   /* ---------- Add to Home Screen ---------- */
   let installEvt = null;
-  addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; dispatchEvent(new Event("dare-installable")); });
+  addEventListener("appinstalled", () => { installEvt = null; dispatchEvent(new Event("dare-installable")); });
+  const canInstall = () => !!installEvt;
+  async function install() { if (!installEvt) return false; try { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; dispatchEvent(new Event("dare-installable")); return r && r.outcome === "accepted"; } catch (e) { return false; } }
   const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const mobile = () => isIOS() || /Android/.test(navigator.userAgent);
@@ -223,7 +240,7 @@
       : isIOS() ? `<ol class="steps"><li><span>Tap ${shareIco} <b>Share</b> in Safari's toolbar</span></li><li><span>Choose <b>Add to Home Screen</b></span></li><li><span>Tap <b>Add</b></span></li></ol>`
       : `<ol class="steps"><li><span>Open your browser's <b>⋮</b> menu</span></li><li><span>Choose <b>Add to Home screen</b> or <b>Install app</b></span></li></ol>`;
     sheet(`<div class="ey">Nice game</div><h3>Keep the arcade on your Home Screen</h3><p>One tap to play, full screen, and turn alerts on so you know when it's your move.</p>${body}<button class="x" data-x>Not now</button>`,
-      (o, close) => { const b = o.querySelector('[data-a="install"]'); if (b) b.onclick = async () => { try { installEvt.prompt(); await installEvt.userChoice; } catch (e) {} installEvt = null; close(); }; });
+      (o, close) => { const b = o.querySelector('[data-a="install"]'); if (b) b.onclick = async () => { await install(); close(); }; });
     return true;
   }
 
@@ -252,6 +269,7 @@
   function turnRoom(id, status) {
     const tm = { id, meta: null, lastKey: null, lastTurn: null, lastOver: false,
       opp() { const o = this.meta && this.meta.players.find(p => p.peer !== peer); return o ? o.peer : ""; },
+      myTurnSeen: false,
       async post(body) {
         if (body && body.leave) return { now: Date.now(), peers: [] };
         const s = status() || {}, map = v => v === "me" ? peer : v === "opp" ? this.opp() : (v || "");
@@ -263,7 +281,11 @@
         let d;
         try { d = await turn.sync(req); }
         catch (e) { if (e.status === 409 && e.data && e.data.peers) { this.meta = e.data.meta; e.full = true; } throw e; }
-        this.meta = d.meta; if (key !== "") this.lastKey = key; this.lastTurn = t; if (req.over) this.lastOver = true;
+        this.meta = d.meta; if (key !== "") this.lastKey = key; this.lastTurn = t;
+        // the turn just passed from you to someone else (or you finished the game): offer to text it
+        if (t === peer) this.myTurnSeen = true;
+        else if (this.myTurnSeen && (req.over || (req.moved && (t || this.meta.players.length < 2)))) { this.myTurnSeen = false; setTimeout(() => offerSend(this.meta), 900); }
+        if (req.over) this.lastOver = true;
         if (this.meta && this.meta.over) this.lastOver = true;
         return d;
       }
@@ -276,5 +298,5 @@
   const clearNewTurn = () => { try { const u = new URL(location.href); u.searchParams.delete("newturn"); u.searchParams.delete("vs"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {} };
   const clearTurnParam = () => { try { const u = new URL(location.href); u.searchParams.delete("turn"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {} };
 
-  window.DARESocial = { turnRoom, turnParam, clearTurnParam, newTurnParam, clearNewTurn, peer, nick, link, share, shareGame, challengeLive, attach, watch, inviteTurn, score, win, good, nudge, turn, toast, sheet, game: GAME, ORIGIN };
+  window.DARESocial = { canInstall, install, standalone, isIOS, turnRoom, turnParam, clearTurnParam, newTurnParam, clearNewTurn, peer, nick, link, share, shareGame, challengeLive, attach, watch, inviteTurn, score, win, good, nudge, turn, toast, sheet, game: GAME, ORIGIN };
 })();

@@ -328,3 +328,10 @@ Every push to `main` redeploys automatically.
 - **Your games** in the lobby lists your matches (your move first) and your friends with head-to-head records. Pick a
   game next to a friend to start a match and alert them.
 - **Add to Home Screen tip** shows on phones after the first good game (a new best score), at most every 14 days.
+- **Text each move.** After your move in a take-your-turn match, a "Your move is in · Text it" card opens the share
+  sheet with the match link. Each link carries the move count (`&k=`), so every text gets a fresh preview.
+- **Live preview pictures.** `api/card.js` draws 1200×630 PNGs with Node built-ins only: the Chess or Connect board as it
+  stands, the Dice roll and stacks, the Spades score, "Don scored 6,400" and "Don challenged you" cards. Fonts, pieces,
+  chips, dice and game icons come from `api/_card.bin` (regenerate it when games are added).
+- **Install button.** On Android and desktop Chrome the lobby shows "Get the DARE Arcade app" with the browser's own
+  install prompt. iPhone keeps the Add to Home Screen steps.

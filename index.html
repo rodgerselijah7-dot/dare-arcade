@@ -138,6 +138,13 @@ h1 span{display:block}
 .tip{display:block;margin-top:14px;font-size:16px;color:var(--grey)}
 
 
+/* Install bar (Android and desktop Chrome: the browser's own install prompt) */
+.getapp{display:flex;align-items:center;gap:12px;margin:0 0 28px;padding:12px 12px 12px 16px;border:1px solid var(--black);font-size:16px;line-height:1.35}
+.getapp[hidden]{display:none}
+.getapp span{flex:1}
+.getapp #getAppGo{font-family:var(--display);font-size:19px;letter-spacing:.08em;background:var(--black);color:var(--wall);border:0;padding:9px 18px 7px;cursor:pointer}
+.getapp #getAppGo:hover{background:var(--red)}
+.getapp .x{background:none;border:0;color:var(--grey);font-size:18px;cursor:pointer;padding:4px 6px}
 /* Your games: take-your-turn matches and friends (dare-social.js, /api/turn) */
 .yours{margin:0 0 40px;padding-bottom:6px}
 .yours[hidden]{display:none}
@@ -708,6 +715,7 @@ html.standalone .fs-link,html.standalone .tip{display:none}
 
   <main>
     <p class="free-banner" id="freeBanner" hidden><b>Every game is free tonight.</b> All paid games are fully unlocked until 12 midnight Central. No code needed.</p>
+    <div class="getapp" id="getApp" hidden><span><b>Get the DARE Arcade app.</b> Full screen, one tap from your Home Screen, with your-turn alerts.</span><button type="button" id="getAppGo">Install</button><button type="button" class="x" id="getAppX" aria-label="Not now">✕</button></div>
     <section class="yours" id="yours" hidden aria-labelledby="yoursH">
       <h2 id="yoursH">Your games <span class="ct" id="yoursCt" hidden></span></h2>
       <p class="lede">Take-your-turn matches. Make a move, close the app, and come back when it’s your turn.</p>
@@ -1082,7 +1090,7 @@ html.standalone .fs-link,html.standalone .tip{display:none}
   function close(){hs.classList.remove('show');hs.setAttribute('aria-hidden','true');
     setTimeout(()=>hs.classList.remove('open'),matchMedia('(prefers-reduced-motion: reduce)').matches?0:300);
     if(last&&last.isConnected)last.focus({preventScroll:true});}
-  document.querySelectorAll('[data-hs]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();open()}));
+  document.querySelectorAll('[data-hs]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(window.DARESocial&&DARESocial.canInstall()){DARESocial.install();return}open()}));
   hs.querySelectorAll('[data-hs-close]').forEach(b=>b.addEventListener('click',close));
   tI.onclick=()=>tab(false);tA.onclick=()=>tab(true);
   addEventListener('keydown',e=>{if(hs.classList.contains('open')&&e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();close()}},true);
@@ -1283,6 +1291,17 @@ html.standalone .fs-link,html.standalone .tip{display:none}
   document.addEventListener('change',function(e){var s=e.target.closest('select[data-vs]');if(!s||!s.value)return;location.href='/'+s.value+'/?newturn=1&vs='+encodeURIComponent(s.dataset.vs)});
   load();setInterval(function(){if(!document.hidden)load()},20000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+})();
+</script>
+<script>
+/* Install bar: shows when the browser can install the arcade as an app (Android Chrome, desktop Chrome and Edge) */
+(function(){
+  var S=window.DARESocial,bar=document.getElementById('getApp');if(!S||!bar)return;
+  var dismissed=function(){try{return Date.now()-(+localStorage.getItem('dare-getapp-x')||0)<7*864e5}catch(e){return false}};
+  var paint=function(){bar.hidden=!(S.canInstall()&&!S.standalone()&&!dismissed())};
+  addEventListener('dare-installable',paint);paint();
+  document.getElementById('getAppGo').onclick=function(){S.install().then(paint)};
+  document.getElementById('getAppX').onclick=function(){try{localStorage.setItem('dare-getapp-x',String(Date.now()))}catch(e){}paint()};
 })();
 </script>
 </body>

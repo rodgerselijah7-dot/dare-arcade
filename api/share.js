@@ -28,8 +28,9 @@ module.exports = (req, res) => {
     desc = `Tap to join the match now. Match code ${v.toUpperCase()}. Free in the DARE Arcade, no app to download.`;
   } else if (t === "m" && /^[A-HJ-NP-Z2-9]{6}$/.test(v.toUpperCase())) {
     to += `?turn=${v.toUpperCase()}`;
-    title = `${who} started a ${game.n} match with you`;
-    desc = `Take your turn whenever you're ready. Free in the DARE Arcade, no app to download.`;
+    const k = parseInt(q.get("k") || "0", 10) || 0;
+    title = k > 0 ? `${who} made a move in ${game.n}. Your turn.` : `${who} started a ${game.n} match with you`;
+    desc = `Tap to see the board and take your turn whenever you're ready. Free in the DARE Arcade, no app to download.`;
   } else if (t === "b" && /^-?\d{1,9}(\.\d{1,2})?$/.test(v)) {
     const label = String(q.get("l") || "").replace(/[^\p{L}\p{N} %.:'-]/gu, "").slice(0, 16);
     const shown = label === "time" ? v + "s" : fmt(v) + (label ? " " + label : "");
@@ -37,7 +38,11 @@ module.exports = (req, res) => {
     title = `${who} scored ${shown} in ${game.n}. Can you beat it?`;
     desc = game.t;
   }
-  const img = `${origin}/og/${g}.jpg?v=1`;
+  // live picture for matches, challenges and scores; the game's card otherwise
+  let img = `${origin}/og/${g}.jpg?v=1`;
+  if (t === "m" && to.includes("?turn=")) img = `${origin}/api/card?m=${v.toUpperCase()}&k=${encodeURIComponent(String(q.get("k") || "0").slice(0, 8))}`;
+  else if (t === "j" && to.includes("?join=")) img = `${origin}/api/card?g=${g}&j=${v.toUpperCase()}&n=${encodeURIComponent(nick)}`;
+  else if (t === "b" && to.includes("?beat=")) img = `${origin}/api/card?g=${g}&b=${encodeURIComponent(v)}&n=${encodeURIComponent(nick)}&l=${encodeURIComponent(String(q.get("l") || "").slice(0, 16))}`;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=300, s-maxage=86400");
   res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8">

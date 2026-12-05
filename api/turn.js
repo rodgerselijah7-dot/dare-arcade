@@ -128,7 +128,7 @@ module.exports = async (req, res) => {
       me = { peer, nick }; m.players.push(me); changed = true;
       for (const o of m.players) if (o.peer !== peer) { await befriend(peer, o.peer, o.nick); await befriend(o.peer, peer, nick); }
       if (m.players.length >= 2 && m.turn && m.turn !== peer) pushPeer(m.turn, { title: GAMES[m.game].name, body: `${nick} joined your match. Your move.`, url: `/${m.game}/?turn=${id}`, tag: `turn-${id}` }).catch(() => {});
-    } else if (nick && nick !== me.nick) { me.nick = nick; changed = true; }
+    } else if (b.nick && nick !== me.nick) { me.nick = nick; changed = true; }
 
     const presence = b.presence && typeof b.presence === "object" && !Array.isArray(b.presence) ? b.presence : {};
     const pjson = JSON.stringify({ t: now, p: presence });
