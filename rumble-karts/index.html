@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#050816">
-<meta name="description" content="Rumble Karts by Dontae Amare. A 3D kart racer: 8 racers, 4 tracks with hidden shortcuts, 13 items, Grand Prix, time trial and online races with up to 8 friends.">
+<meta name="description" content="Rumble Karts by Dontae Amare. A 3D kart racer: 8 racers, 8 tracks with hidden shortcuts, 13 items, Grand Prix, time trial and online races with up to 8 friends.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Rumble Karts">
@@ -12,7 +12,7 @@
 <link rel="icon" href="/rumble-karts/icon-192.png">
 <link rel="apple-touch-icon" href="/rumble-karts/apple-touch-icon.png">
 <title>Rumble Karts — Dontae Amare</title>
-<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Rumble Karts — DARE Arcade"><meta property="og:description" content="A 3D kart racer: 8 racers, 4 tracks with hidden shortcuts, 13 items, Grand Prix, time trial and online races with up to 8 friends."><meta property="og:image" content="https://darearcade.vercel.app/og/rumble-karts.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/rumble-karts/"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:site_name" content="DARE Arcade"><meta property="og:title" content="Rumble Karts — DARE Arcade"><meta property="og:description" content="A 3D kart racer: 8 racers, 8 tracks with hidden shortcuts, 13 items, Grand Prix, time trial and online races with up to 8 friends."><meta property="og:image" content="https://darearcade.vercel.app/og/rumble-karts.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://darearcade.vercel.app/rumble-karts/"><meta name="twitter:card" content="summary_large_image">
 <script src="/dare-social.js?v=1"></script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,7 +80,7 @@ button:focus{outline:none}
 .tleft{display:flex;flex-direction:column;gap:clamp(14px,3.2vh,30px);width:min(430px,100%);padding:clamp(0px,3vh,36px) 0 0 clamp(0px,2.5vw,40px)}
 .logo{margin:0;font-family:var(--disp);font-style:italic;font-weight:900;font-stretch:72%;text-transform:uppercase;line-height:.8;letter-spacing:-.005em}
 .logo .l1,.logo .l2{display:block;font-size:clamp(58px,9.4vw,118px);animation:logoIn .8s var(--pop) both}
-.logo .l1{background:linear-gradient(180deg,#fff8d6 0%,#ffe066 34%,#ffb300 64%,#ff6a00 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #3a1c00) drop-shadow(0 16px 26px rgba(255,130,0,.35))}
+.logo .l1{width:max-content;padding-right:.12em;margin-right:-.12em;background:linear-gradient(180deg,#fff8d6 0%,#ffe066 34%,#ffb300 64%,#ff6a00 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #3a1c00) drop-shadow(0 16px 26px rgba(255,130,0,.35))}
 .logo .l2{color:#fff;animation-delay:.1s;filter:drop-shadow(0 3px 0 rgba(0,0,0,.55)) drop-shadow(0 16px 26px rgba(53,224,255,.25))}
 .logo .l2::after{content:"";display:block;height:6px;width:62%;margin-top:10px;transform:skewX(-20deg);background:linear-gradient(90deg,var(--flame),var(--volt) 55%,transparent)}
 .logo em{display:flex;align-items:center;gap:10px;margin-top:14px;font:700 12px var(--ui);font-style:normal;letter-spacing:.34em;color:var(--muted);animation:logoIn .7s .25s var(--ease) both}
@@ -89,7 +89,7 @@ button:focus{outline:none}
 .mi{position:relative;display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;text-align:left;width:100%;
   padding:11px 18px 11px 16px;border-radius:4px;transform:skewX(-10deg);background:linear-gradient(90deg,rgba(255,255,255,.075),rgba(255,255,255,.012));
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);transition:background .18s,padding .22s var(--ease),box-shadow .18s;animation:miIn .5s var(--ease) both}
-.mi:nth-child(2){animation-delay:.05s}.mi:nth-child(3){animation-delay:.1s}.mi:nth-child(4){animation-delay:.15s}.mi:nth-child(5){animation-delay:.2s}
+.mi:nth-child(2){animation-delay:.05s}.mi:nth-child(3){animation-delay:.1s}.mi:nth-child(4){animation-delay:.15s}.mi:nth-child(5){animation-delay:.2s}.mi:nth-child(6){animation-delay:.25s}
 @keyframes miIn{from{transform:skewX(-10deg) translateX(-30px);opacity:0}to{transform:skewX(-10deg);opacity:1}}
 .mi>*{transform:skewX(10deg)}
 .mi svg{grid-row:1 / span 2;width:28px;height:28px;color:var(--muted);transition:color .18s}
@@ -361,6 +361,14 @@ body.touch #btnPause{top:calc(136px + env(safe-area-inset-top,0px));right:max(14
   .phead h2{font-size:28px}.phead .btn.sm{font-size:13px;padding:7px 12px 6px}
   .navbtn{display:none}.who .bl{display:none}.who .kchip{margin-top:6px}.statcard{gap:5px 10px}
   .cc img{aspect-ratio:4/3;object-position:50% 22%}.cc b{font-size:14px}.grid.chars{gap:7px}
+}
+@media (max-height:900px) and (min-aspect-ratio:1/1){
+  .logo .l1,.logo .l2{font-size:clamp(54px,11vh,100px)}.logo em{margin-top:10px}
+  .tleft{gap:clamp(10px,2.2vh,22px);padding-top:clamp(0px,2.4vh,28px)}
+  .menu{gap:5px}.mi{padding:8px 18px 8px 16px}.mi b{font-size:24px}.mi.primary b{font-size:28px}
+}
+@media (max-height:780px) and (min-aspect-ratio:1/1){
+  .mi small{display:none}.mi{padding:7px 16px}.logo .l2::after{margin-top:6px}
 }
 @media (max-height:560px){
   .phead h2{font-size:30px}.picker{gap:9px}.card.who{padding:10px 16px}.who h3{font-size:36px}.who .bl{font-size:12px}
@@ -1242,7 +1250,7 @@ function nearGap(T,i,sg,m){if(!T.GAP)return false;const bit=sg>0?1:2,n=Math.roun
 /* ---------- hidden shortcuts: a themed path behind a breakable barrier in the wall ---------- */
 function buildShortcuts(T,th){W.scGates=[];if(!T.SC||!T.SC.length)return;
   const pal={meadow:{road:'#b8915a',rough:0.95,side:'hedge',gate:'#e2b955'},canyon:{road:'#c98b55',rough:0.95,side:'rock',gate:'#8a5a32'},frost:{road:'#e6f2ff',rough:0.35,side:'ice',gate:'#9fe8ff'},neon:{road:'#2b2a3a',rough:0.3,side:'alley',gate:'#22e6ff'},coast:{road:'#e3c98e',rough:0.95,side:'hedge',gate:'#a8865a'},magma:{road:'#4a3a36',rough:0.9,side:'rock',gate:'#5a3a2a'},jungle:{road:'#9a8358',rough:0.95,side:'hedge',gate:'#e2b955'},haunt:{road:'#4a4048',rough:0.9,side:'hedge',gate:'#5a4030'}}[th.id]||{road:'#888',rough:0.8,side:'hedge',gate:'#e2b955'};
-  for(const B of T.SC){const hwAt=i=>SIM.scHW(B,i*B.ds),lo={i:0,s:0,lat:0,y:0};let hint=B.a;
+  for(const B of T.SC){const hwAt=i=>SIM.scHW(B,i*B.ds),lo={i:0,s:0,lat:0,y:0};let hint=B.a;B.roofs=[];
     // which branch samples sit outside the main road / outside the main walls
     const offRoad=[],outWall=[];for(let i=0;i<B.N;i++){SIM.locate(T,B.X[i],B.Z[i],hint,lo);hint=lo.i;const a=Math.abs(lo.lat);offRoad.push(a>T.hw-0.3);outWall.push(a>T.hw+T.EDGE[lo.i]+1);}
     let i0=offRoad.indexOf(true),i1=offRoad.lastIndexOf(true);i0=Math.max(0,i0-2);i1=Math.min(B.N-1,i1+2);
@@ -1260,11 +1268,11 @@ function buildShortcuts(T,th){W.scGates=[];if(!T.SC||!T.SC.length)return;
         const cc=[],P=g.attributes.position;for(let k=0;k<P.count;k++){const b=0.5+0.5*Math.sin(P.getY(k)*1.3+P.getX(k)*0.05);const c=C(b>0.5?(th.rock?th.rock[0]:'#b35e2e'):(th.rock?th.rock[1]:'#d9955a'));cc.push(c.r,c.g,c.b);}
         g.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));const m=new THREE.Mesh(g,own(new THREE.MeshStandardMaterial({vertexColors:true,map:noiseTex,roughness:0.95,flatShading:true,side:THREE.DoubleSide})));m.castShadow=true;m.receiveShadow=true;world.add(m);}
       // a natural rock arch over the middle of the ravine
-      const mid=Math.round((from+to)/2),half=Math.round(14/B.ds);world.add(new THREE.Mesh(sweep(B,i=>{const w=hwAt(i)+2,pts=[];for(let q=0;q<=8;q++){const a=Math.PI*q/8;pts.push([-Math.cos(a)*w,Math.sin(a)*(7.5+fbm(i*0.2,q,2)*1.5)]);}return pts;},{from:mid-half,to:mid+half,flip:true,vScale:5}),own(new THREE.MeshStandardMaterial({color:C('#d9894a'),map:noiseTex,roughness:0.95,flatShading:true,side:THREE.DoubleSide,emissive:C('#5a2a10'),emissiveIntensity:0.6}))));}
+      const mid=Math.round((from+to)/2),half=Math.round(14/B.ds);B.roofs.push({a0:(mid-half)*B.ds,a1:(mid+half)*B.ds,h:7.5,wx:2,wm:1});world.add(new THREE.Mesh(sweep(B,i=>{const w=hwAt(i)+2,pts=[];for(let q=0;q<=8;q++){const a=Math.PI*q/8;pts.push([-Math.cos(a)*w,Math.sin(a)*(7.5+fbm(i*0.2,q,2)*1.5)]);}return pts;},{from:mid-half,to:mid+half,flip:true,vScale:5}),own(new THREE.MeshStandardMaterial({color:C('#d9894a'),map:noiseTex,roughness:0.95,flatShading:true,side:THREE.DoubleSide,emissive:C('#5a2a10'),emissiveIntensity:0.6}))));}
     else if(pal.side==='ice'){for(const sg of [-1,1]){const g=sweep(B,i=>{const w=hwAt(i)+0.4,h=1.6+fbm(i*0.1,sg,2)*1.2;return sg>0?[[w-0.3,-0.2],[w+0.5,h*0.8],[w+1.6,h],[w+3.5,h*0.4],[w+5,-0.3]]:[[-w-5,-0.3],[-w-3.5,h*0.4],[-w-1.6,h],[-w-0.5,h*0.8],[-w+0.3,-0.2]];},{from,to,step:2,vScale:6});
         const m=new THREE.Mesh(g,own(new THREE.MeshStandardMaterial({color:C('#f4f8ff'),map:noiseTex,roughness:0.7})));m.receiveShadow=true;m.castShadow=true;world.add(m);}
       // glassy ice cavern over the middle stretch
-      const mid=Math.round((from+to)/2),half=Math.round(Math.min(26,(to-from)*B.ds*0.3)/B.ds),im=envd(own(new THREE.MeshPhysicalMaterial({color:C('#9fe3ff'),roughness:0.08,metalness:0,transmission:0,transparent:true,opacity:0.55,side:THREE.DoubleSide,emissive:C('#3aa9d6'),emissiveIntensity:0.25,depthWrite:false})),2);
+      const mid=Math.round((from+to)/2),half=Math.round(Math.min(26,(to-from)*B.ds*0.3)/B.ds),_r=B.roofs.push({a0:(mid-half)*B.ds,a1:(mid+half)*B.ds,h:5.6,wx:1.4,wm:0.92}),im=envd(own(new THREE.MeshPhysicalMaterial({color:C('#9fe3ff'),roughness:0.08,metalness:0,transmission:0,transparent:true,opacity:0.55,side:THREE.DoubleSide,emissive:C('#3aa9d6'),emissiveIntensity:0.25,depthWrite:false})),2);
       world.add(new THREE.Mesh(sweep(B,i=>{const w=hwAt(i)+1.4,pts=[];for(let q=0;q<=10;q++){const a=Math.PI*q/10;pts.push([-Math.cos(a)*w*(1+0.08*Math.sin(i*0.7+q)),Math.sin(a)*(6.2+Math.sin(i*0.4+q*1.7)*0.6)]);}return pts;},{from:mid-half,to:mid+half,flip:true,vScale:4}),im));
       const ic=new THREE.ConeGeometry(0.18,1.4,5);ic.rotateX(Math.PI);const L=[];for(let i=mid-half;i<=mid+half;i+=2)for(let q=0;q<3;q++){const w=(hwAt(i)+1.4)*(q-1)*0.6,y=Math.sqrt(Math.max(0,1-(w/(hwAt(i)+1.4))**2))*6-0.6;L.push({m:M4(B.X[i]-B.TZ[i]*w,B.Y[i]+y,B.Z[i]+B.TX[i]*w,0,0,0,0.6+Math.random()*0.8)});}
       instanced(ic,im,L,false);}
@@ -1482,7 +1490,7 @@ function buildSetPieces(T,th){const N=T.N;
       const lk=new THREE.Mesh(new THREE.CircleGeometry(cv.r+4,40),lm);lk.rotation.x=-Math.PI/2;lk.position.set(cv.x,cv.y-0.3,cv.z);lk.receiveShadow=true;world.add(lk);}}
   for(const z of T.zones){if(z.kind==='bridge')continue;const rows=zoneRows(z,2),hw=T.hw;
     const wl=i=>hw+T.EDGE[i]+0.6;let shellMat,ry;
-    if(z.kind==='tunnel'){ry=9;shellMat=own(new THREE.MeshStandardMaterial({color:C(th.tunnelCol||'#b8642f'),map:noiseTex,roughness:0.95,flatShading:true,side:THREE.DoubleSide}));}
+    if(z.kind==='tunnel'){ry=9;shellMat=own(new THREE.MeshStandardMaterial({color:C(th.tunnelCol||'#b8642f'),map:noiseTex,roughness:0.95,flatShading:true,side:THREE.DoubleSide,emissive:C(th.lava?'#7a2a0c':'#000000'),emissiveIntensity:th.lava?0.55:0}));}
     else if(z.kind==='icetunnel'){ry=8;shellMat=envd(own(new THREE.MeshStandardMaterial({color:C('#bfe9ff'),roughness:0.08,metalness:0.1,transparent:true,opacity:0.62,side:THREE.DoubleSide,emissive:C('#2a6a9a'),emissiveIntensity:0.35,depthWrite:false})),1.6);}
     else{ry=7;shellMat=envd(own(new THREE.MeshStandardMaterial({color:C('#1a1830'),roughness:0.35,metalness:0.6,side:THREE.DoubleSide})),1.0);}
     const prof=z.kind==='neontunnel'?(i=>{const w=wl(i);return [[-w,-0.3],[-w,ry],[w,ry],[w,-0.3]];}):(i=>{const w=wl(i),p=[];for(let a=0;a<=12;a++){const an=Math.PI*(1-a/12),jag=z.kind==='tunnel'?fbm(i*0.2,a,2)*0.9:0;p.push([Math.cos(an)*(w+jag),Math.sin(an)*(ry+jag)-0.3]);}return p;});
@@ -1501,8 +1509,17 @@ function buildSetPieces(T,th){const N=T.N;
     const lampM=own(new THREE.MeshBasicMaterial({color:z.kind==='tunnel'?new THREE.Color(4,2.4,1.1):z.kind==='icetunnel'?new THREE.Color(1.2,2.6,4):new THREE.Color(3,0.6,2.6),fog:false}));
     const L=[];for(let k=-Math.round(z.half)+3;k<=Math.round(z.half)-3;k+=Math.round(9/T.ds)){const i=((z.s+k)%N+N)%N;L.push({m:M4(T.X[i],T.Y[i]+ry-0.6,T.Z[i],0,-T.H[i],0,1)});}
     instanced(new THREE.BoxGeometry(1.2,0.14,0.5),lampM,L,false);
-    if(z.kind==='tunnel'){// the mesa the tunnel cuts through
-      for(let q=-1;q<=1;q++){const i=((z.s+Math.round(q*z.half*0.6))%N+N)%N,r0=14+Math.abs(q)*-2+4;const m=new THREE.Mesh(new THREE.DodecahedronGeometry(r0,1),shellMat);m.scale.set(1.3,0.75,1.1);m.position.set(T.X[i],T.Y[i]+ry+r0*0.45,T.Z[i]);m.rotation.y=q;m.castShadow=true;world.add(m);}}
+    if(z.kind==='tunnel'){// the ridge the tunnel cuts through: always clear of the arch, so no rock ever pokes into the bore
+      const arch=(i,a)=>{const an=Math.PI*(1-a/12),jag=fbm(i*0.2,a,2)*0.9,w=wl(i);return [Math.cos(an)*(w+jag),Math.sin(an)*(ry+jag)-0.3];};
+      const ridge=i=>{const w=wl(i),W2=w+13,p=[];for(let a=0;a<=20;a++){const lat=-W2+2*W2*a/20,e=Math.max(0,1-(lat/W2)**2);
+        let y=(ry+5.5+fbm(i*0.12,a*0.45,3)*5)*Math.pow(e,0.65)-0.6;if(Math.abs(lat)<w+1.5){const u=Math.min(1,Math.abs(lat)/(w+1.5));y=Math.max(y,(ry+1.6)*Math.sqrt(Math.max(0,1-u*u))+0.6);}
+        p.push([lat,y]);}return p;};
+      const rg=new THREE.Mesh(sweep(T,ridge,Object.assign({vScale:8},rows)),shellMat);rg.castShadow=true;rg.receiveShadow=true;world.add(rg);
+      // rock faces around each portal, between the ridge and the arch
+      for(const e of [-1,1]){const i=((z.s+e*Math.round(z.half))%N+N)%N,sh=new THREE.Shape(),rp=ridge(i);sh.moveTo(rp[0][0],-0.6);rp.forEach(([x,y])=>sh.lineTo(x,y));sh.lineTo(rp[rp.length-1][0],-0.6);
+        const hole=new THREE.Path();for(let a=0;a<=12;a++){const [x,y]=arch(i,a);if(a===0)hole.moveTo(x,y);else hole.lineTo(x,y);}sh.holes.push(hole);
+        const g=new THREE.ShapeGeometry(sh),P=g.attributes.position;for(let q=0;q<P.count;q++){const lat=P.getX(q),y=P.getY(q);P.setXYZ(q,T.X[i]-T.TZ[i]*lat,T.Y[i]+y,T.Z[i]+T.TX[i]*lat);}
+        g.computeVertexNormals();const f=new THREE.Mesh(g,shellMat);f.castShadow=true;f.receiveShadow=true;world.add(f);}}
     if(z.kind==='icetunnel'){const ic=[],r=SIM.rng(z.s);for(let k=-Math.round(z.half);k<=Math.round(z.half);k++){const i=((z.s+k)%N+N)%N;for(let q=0;q<2;q++){const a=0.25+r()*2.6,w=wl(i)*0.95;ic.push({m:M4(T.X[i]-T.TZ[i]*Math.cos(a)*w,T.Y[i]+Math.sin(a)*ry*0.95-0.6,T.Z[i]+T.TX[i]*Math.cos(a)*w,Math.PI,0,0,0.6+r()*0.8,1+r()*1.6,0.6+r()*0.8)});}}
       instanced(new THREE.ConeGeometry(0.18,1.2,6),envd(own(new THREE.MeshStandardMaterial({color:C('#e6f7ff'),roughness:0.05,metalness:0.2,emissive:C('#4aa8e0'),emissiveIntensity:0.3})),1.5),ic,false);}
     if(z.kind==='neontunnel'){const mA=own(new THREE.MeshBasicMaterial({color:new THREE.Color(),fog:false})),mB=own(new THREE.MeshBasicMaterial({color:new THREE.Color(),fog:false}));
@@ -2412,6 +2429,35 @@ function msg(text,cls,dur=1){const m=$('msg');m.className='';void m.offsetWidth;
 function toast(text,dur=1.2){const t=$('toast');t.textContent=text;t.classList.add('show');S.toastT=dur;}
 
 /* ---------- camera ---------- */
+/* camera guard: whatever the shot, keep the camera inside the drivable corridor (main road or the shortcut
+   it is in), above the road and under tunnel and cavern roofs, so it never ends up inside or behind scenery */
+const _gl={i:0,s:0,lat:0,y:0},_gb={i:0,al:0,lat:0,y:0},ZONE_RY={tunnel:9,icetunnel:8,neontunnel:7};
+function camGuard(T,v,k,minH=0.7){const ox=v.x,oy=v.y,oz=v.z,N=T.N;
+  SIM.locate(T,v.x,v.z,k&&k.loc?k.loc.i:-1,_gl);
+  const i=_gl.i,mainLim=T.hw+T.EDGE[i]-0.8,mainEx=Math.max(0,Math.abs(_gl.lat)-mainLim);
+  let B=null,bEx=1e9;const ks=k&&k.sc>=0?k.sc:-1;
+  if(T.SC)for(let q=0;q<T.SC.length;q++){const C=T.SC[q];
+    if(ks!==q&&(v.x<C.x0-8||v.x>C.x1+8||v.z<C.z0-8||v.z>C.z1+8))continue;
+    SIM.scLoc(C,v.x,v.z,ks===q&&k.bl?k.bl.i:-1,_gb);if(_gb.al<=0.01||_gb.al>=C.L-0.01)continue;
+    const ex=Math.max(0,Math.abs(_gb.lat)-(SIM.scHW(C,_gb.al)-0.9));if(ex<bEx||ks===q){B=C;bEx=ex;if(ks===q)break;}}
+  // pick the corridor: the one the camera is already inside, else the kart's own, else the nearer one
+  const useB=B&&(bEx===0&&(mainEx>0||ks>=0)||mainEx>0&&(ks>=0||bEx<mainEx));
+  let lat,base,nx,nz,latMax=1e9,cap=1e9;
+  if(useB){SIM.scLoc(B,v.x,v.z,-1,_gb);lat=_gb.lat;base=_gb.y;nx=-B.TZ[_gb.i];nz=B.TX[_gb.i];latMax=SIM.scHW(B,_gb.al)-0.9;
+    if(B.roofs)for(const r of B.roofs){if(_gb.al<r.a0-4||_gb.al>r.a1+4)continue;const w=(SIM.scHW(B,_gb.al)+r.wx)*r.wm;
+      latMax=Math.min(latMax,w*Math.sqrt(Math.max(0,1-(4.2/r.h)**2)));const l=Math.min(Math.abs(lat),latMax);cap=Math.min(cap,r.h*Math.sqrt(Math.max(0,1-(l/w)**2))-1.0);}}
+  else{lat=_gl.lat;base=_gl.y;nx=-T.TZ[i];nz=T.TX[i];latMax=mainLim;
+    for(const z of T.zones){const ry=ZONE_RY[z.kind];if(!ry)continue;const d=Math.abs(((i-z.s)%N+N*1.5)%N-N/2);if(d>z.half+5/T.ds)continue;
+      const w=T.hw+T.EDGE[i]+0.6;
+      if(z.kind==='neontunnel'){latMax=Math.min(latMax,w-1.2);cap=Math.min(cap,ry-1.3);}
+      else{latMax=Math.min(latMax,w*Math.sqrt(1-(4.6/ry)**2));const l=Math.min(Math.abs(lat),latMax);cap=Math.min(cap,ry*Math.sqrt(Math.max(0,1-(l/w)**2))-1.3);}}}
+  if(Math.abs(lat)>latMax){const dl=Math.sign(lat)*latMax-lat;v.x+=nx*dl;v.z+=nz*dl;}
+  v.y=Math.max(base+minH,Math.min(v.y,base+Math.max(minH+0.4,cap)));
+  return Math.abs(v.x-ox)+Math.abs(v.y-oy)+Math.abs(v.z-oz)>1e-3;}
+/* re-aim after a guarded move so the shot still looks at the same spot */
+const _gv=new THREE.Vector3(),_gd=new THREE.Vector3();
+function guardView(T,k){if(!T||!k)return;_gv.copy(camera.position);camera.getWorldDirection(_gd);const dist=Math.max(3,Math.hypot(k.x-_gv.x,k.y-_gv.y,k.z-_gv.z));
+  if(camGuard(T,camera.position,k)){_gd.multiplyScalar(dist).add(_gv);camera.lookAt(_gd);}}
 function followCam(dt,k,R){const T=R.T,boost=k.boostT>0;
   const port=camera.aspect<1;
   let fov=(port?82:70)+(boost?9:0)+Math.min(1,k.v/30)*4+(S.fovKick||0)*(settings.shake?1:0.4);camera.fov=lerp(camera.fov,fov,1-Math.exp(-dt*4));camera.updateProjectionMatrix();
@@ -2420,21 +2466,23 @@ function followCam(dt,k,R){const T=R.T,boost=k.boostT>0;
   const dist=(port?7.4:6.4)+Math.min(1.2,k.v*0.025)+(S.demo?1.6:0),hgt=(port?3.1:2.55)+(S.demo?0.8:0);
   let ch=S.camH,lookBack=IN.look&&!S.demo;if(lookBack)ch=wrapA(ch+Math.PI);
   const cx=k.x-Math.cos(ch)*dist,cz=k.z-Math.sin(ch)*dist;
-  const lc={i:0,s:0,lat:0,y:0};SIM.locate(T,cx,cz,k.loc.i,lc);let px=cx,pz=cz;const lim=T.hw+T.EDGE[lc.i]-0.8;
-  if(Math.abs(lc.lat)>lim){const over=Math.abs(lc.lat)-lim,sg=Math.sign(lc.lat);px+=T.TZ[lc.i]*sg*over;pz-=T.TX[lc.i]*sg*over;}
-  const ky=k.y+rampLift(T,k);S.camY=S.camY===undefined?ky:lerp(S.camY,ky,1-Math.exp(-dt*(k.air&&Math.abs(ky-S.camY)<1.5?2.5:6)));
-  let cy2=Math.max(S.camY+hgt,lc.y+1.4);for(const z of T.zones){if(z.kind==='bridge')continue;const d=Math.abs(((lc.i-z.s)%T.N+T.N*1.5)%T.N-T.N/2);if(d<z.half+3)cy2=Math.min(cy2,lc.y+(z.kind==='neontunnel'?5.4:6.6));}
-  _v1.set(px,cy2,pz);
+  const ky=k.y+rampLift(T,k);
+  if(S.camSnap||S.camY===undefined)S.camY=ky;else S.camY=lerp(S.camY,ky,1-Math.exp(-dt*(k.air&&Math.abs(ky-S.camY)<1.5?2.5:6)));
+  _v1.set(cx,S.camY+hgt,cz);camGuard(T,_v1,k,1.4);
   if(S.camSnap){S.camPos.copy(_v1);S.camSnap=false;}else S.camPos.lerp(_v1,1-Math.exp(-dt*10));
+  camGuard(T,S.camPos,k,1.2);
   camera.position.copy(S.camPos);
   if(S.shake>0){S.shake=Math.max(0,S.shake-dt*2.5);const s=S.shake*S.shake*0.35*(settings.shake?1:0.15);camera.position.x+=(Math.random()-0.5)*s;camera.position.y+=(Math.random()-0.5)*s;camera.position.z+=(Math.random()-0.5)*s;}
   const la=lookBack?-6:3.2;camera.lookAt(k.x+Math.cos(S.camH)*la,S.camY+1.1,k.z+Math.sin(S.camH)*la);
   S.roll=lerp(S.roll||0,lookBack?0:(k.drift&&!k.air?k.drift*0.05:0)+(k.steerVis||0)*0.014*Math.min(1,k.v/20),1-Math.exp(-dt*4));camera.rotateZ(-S.roll*(settings.shake?1:0.4));}
 function orbitCam(dt,x,y,z,a,r,h,look){camera.fov=lerp(camera.fov,camera.aspect<1?70:55,0.1);camera.updateProjectionMatrix();camera.position.set(x+Math.cos(a)*r,y+h,z+Math.sin(a)*r);camera.lookAt(x,y+(look||1),z);}
-function demoCam(dt,R){S.demoT-=dt;const K=R.karts;if(S.demoT<=0){S.demoT=5+Math.random()*3;S.demoK=(Math.random()*K.length)|0;S.demoCam=(Math.random()*4)|0;S.camSnap=true;S.camH=K[S.demoK].h;}
-  const k=K[S.demoK];
+function enclosed(T,k,ahead){if(k.sc>=0)return true;const N=T.N;for(const z of T.zones){if(!ZONE_RY[z.kind])continue;const d=((z.s-k.loc.i)%N+N*1.5)%N-N/2;if(d>-z.half-6/T.ds&&d<z.half+ahead/T.ds)return true;}
+  if(T.SC)for(const B of T.SC){const d=((B.a-k.loc.s)%N+N*1.5)%N-N/2;if(d>-4/T.ds&&d<ahead/T.ds)return true;}return false;}
+function demoCam(dt,R){S.demoT-=dt;const K=R.karts;
+  if(S.demoT<=0){S.demoT=5+Math.random()*3;S.demoK=(Math.random()*K.length)|0;const kk=K[S.demoK];S.demoCam=enclosed(R.T,kk,kk.v*2.5+12)?0:(Math.random()*4)|0;S.camSnap=true;S.camH=kk.h;S.camY=undefined;}
+  const k=K[S.demoK];if(S.demoCam!==0&&enclosed(R.T,k,12)){S.demoCam=0;S.camSnap=true;S.camH=k.h;S.camY=undefined;S.demoT=Math.max(S.demoT,4);}
   if(S.demoCam===0){followCam(dt,k,R);}
-  else if(S.demoCam===1){const a=S.t*0.25+S.demoK;orbitCam(dt,k.x,k.y,k.z,a,9,2.4,0.8);}
+  else if(S.demoCam===1){const a=S.t*0.25+S.demoK;orbitCam(dt,k.x,k.y,k.z,a,7.5,2.2,0.8);}
   else if(S.demoCam===3){const T=R.T,i=(k.loc.i+10)%T.N;_v1.set(k.x-Math.cos(k.h)*16,k.y+13,k.z-Math.sin(k.h)*16);if(S.camSnap){camera.position.copy(_v1);S.camSnap=false;}else camera.position.lerp(_v1,1-Math.exp(-dt*2));camera.fov=lerp(camera.fov,55,0.1);camera.updateProjectionMatrix();camera.lookAt(T.X[i],T.Y[i],T.Z[i]);}
   else{// trackside low camera looking at the kart as it passes
     if(S.camSnap){const i=(k.loc.i+40)%R.T.N,lat=(R.T.hw+1.5)*(Math.random()<0.5?-1:1);S.sidePos=[R.T.X[i]-R.T.TZ[i]*lat,R.T.Y[i]+1.3,R.T.Z[i]+R.T.TX[i]*lat];S.camSnap=false;}
@@ -2753,6 +2801,7 @@ function frame(now){requestAnimationFrame(frame);if(S.needWarm&&S.R){S.needWarm=
   else if(P.done&&!S.demo&&S.finCam&&S.finCam.t<1.7){S.finCam.t+=dt;camera.fov=lerp(camera.fov,42,0.2);camera.updateProjectionMatrix();camera.position.copy(S.finCam.pos);camera.lookAt(P.x,P.y+0.8,P.z);}
   else if(P.done&&!S.demo){const a=P.h+Math.PI*0.35+S.overT*0.3;orbitCam(dt,P.x,P.y,P.z,a,6.5+S.overT*0.6,1.6+S.overT*0.3,0.8);}
   else followCam(dt,P,R);
+  if(S.demo?S.demoCam!==0:(S.intro<=0&&P.done))guardView(R.T,S.demo?R.karts[S.demoK]:P);
   if(window.__cam){camera.position.copy(window.__cam.p);camera.lookAt(window.__cam.l);}
   snowFX.update(dt,camera.position.x,camera.position.y,camera.position.z);WEATHER.update(dt,camera.position.x,camera.position.y,camera.position.z);
   {const bk=S.demo?null:P;if(bk&&bk.boostT>0){BOOSTLIGHT.position.set(bk.x-Math.cos(bk.h)*1.8,bk.y+0.7,bk.z-Math.sin(bk.h)*1.8);BOOSTLIGHT.color.setHex(TIERCOL[bk.boostKind]||0xffa030);BOOSTLIGHT.intensity=lerp(BOOSTLIGHT.intensity,10,0.3);}else BOOSTLIGHT.intensity*=0.8;}
@@ -2840,6 +2889,7 @@ function replayFrame(dt){POST.U.lines.value=0;const rp=S.rp,R=S.R,T=R.T,F=S.REC.
   else if(rp.shot===1){const c=Math.cos(k.h),sn=Math.sin(k.h);_v1.set(k.x-c*8,ky+4.2,k.z-sn*8);if(S.camSnap){camera.position.copy(_v1);S.camSnap=false;}else camera.position.lerp(_v1,1-Math.exp(-dt*5));camera.fov=lerp(camera.fov,58,0.2);camera.updateProjectionMatrix();camera.lookAt(k.x+c*4,ky+0.8,k.z+sn*4);}
   else if(rp.shot===2){rp.orbA+=dt*0.5;orbitCam(dt,k.x,ky,k.z,rp.orbA,5.2,1.1,0.7);}
   else{const c=Math.cos(k.h),sn=Math.sin(k.h);camera.fov=lerp(camera.fov,50,0.2);camera.updateProjectionMatrix();camera.position.set(k.x+c*6-sn*3,ky+0.5,k.z+sn*6+c*3);camera.lookAt(k.x,ky+0.8,k.z);}
+  guardView(T,k);
   sun.position.set(k.x,k.y,k.z).addScaledVector(SUNDIR,150);sun.target.position.set(k.x,k.y,k.z);sky.position.copy(camera.position);stars.position.copy(camera.position);
   snowFX.update(dt,camera.position.x,camera.position.y,camera.position.z);WEATHER.update(dt,camera.position.x,camera.position.y,camera.position.z);
   POST.grade(GRADES[W.th.grade||W.th.id]);POST.U.speed.value=lerp(POST.U.speed.value,k.boostT>0?0.4:0,0.1);POST.render(scene,camera,S.t);}

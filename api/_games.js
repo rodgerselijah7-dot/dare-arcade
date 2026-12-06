@@ -5,7 +5,7 @@ module.exports = {
   "square-up": { n: "Square Up", t: "A top-down zombie wave shooter across five Fort Worth maps, with combo-unlocked gear, grenades, perks and a boss every fifth wave." },
   "dead-rise": { n: "Dead Rise", t: "A 3D zombie survival shooter across five areas with 15 weapons, 10 power-ups and a boss every fifth wave." },
   "rare-rumble": { n: "Rare Rumble", t: "A platform fighter with 9 fighters, 8 hazard stages, items and smash attacks." },
-  "rumble-karts": { n: "Rumble Karts", t: "A 3D kart racer: 8 racers, 4 tracks with hidden shortcuts, 13 items, Grand Prix, time trial and online races with up to 8 friends." },
+  "rumble-karts": { n: "Rumble Karts", t: "A 3D kart racer: 8 racers, 8 tracks with hidden shortcuts, 13 items, Grand Prix, time trial and online races with up to 8 friends." },
   "crown-rush": { n: "Crown Rush", t: "Race 16 animal runners across six rooftop worlds: slide, dash, wall-jump, throw saws and rockets, and grab the crown." },
   "chess": { n: "DARE Chess", t: "A 3D chessboard with a ten-lesson tutorial, three computer levels, and two-player pass and play." },
   "connect": { n: "DARE Connect", t: "Connect 4 with lettered chips: the first to spell DARE in a line wins." },
