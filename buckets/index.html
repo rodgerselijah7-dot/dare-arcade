@@ -492,7 +492,7 @@ function camStep(dt,snap){
   const k=snap?1:Math.min(1,dt*3.2);
   CAM.yaw+=(CAM.ty-CAM.yaw)*k;CAM.Dc+=(CAM.tDc-CAM.Dc)*k;
   CAM.c=Math.cos(CAM.yaw);CAM.s=Math.sin(CAM.yaw);
-  CAM.F=(H-hoop.y)/(1.2+4/CAM.Dc);CAM.hz=hoop.y+4*CAM.F/CAM.Dc;
+  CAM.F=camF(CAM.Dc);CAM.hz=hoop.y+4*CAM.F/CAM.Dc;
 }
 const camBusy=()=>Math.abs(CAM.ty-CAM.yaw)>.04;
 function P(x,z,h){const xr=x*CAM.c-z*CAM.s,zr=x*CAM.s+z*CAM.c,d=CAM.Dc-zr;return[W/2+CAM.F*xr/d,CAM.hz+CAM.F*(CAM.camH-(h||0))/d,d]}
@@ -529,7 +529,9 @@ function floorImage(img,x0,x1,z0,z1,alpha){ // strips drawn opaque offscreen, th
   ctx.globalAlpha=alpha;ctx.drawImage(decal,0,0,W,H);ctx.globalAlpha=1;
 }
 const EX=1.6; // challenge rim, board and ball are true to the court, nudged up this much so the rim stays readable
-const camF=D=>(H-hoop.y)/(1.2+4/D), camHz=D=>hoop.y+4*camF(D)/D;
+// GOAL_LIFT: how far the rim stands above the floor on screen (1 = true-to-scale camera; the classic modes use the original, taller look)
+const GOAL_LIFT=1.6;
+const camF=D=>(H-hoop.y)/(1.2+4/D)*(trueScale()?1:GOAL_LIFT), camHz=D=>hoop.y+4*camF(D)/D;
 const targetDc=()=>CHALLENGE(S.mode)&&S.state!=='title'?(S.mode==='3pt'?D3+7:DW+7):22;
 const trueScale=()=>CHALLENGE(S.mode)&&S.state!=='title';
 function hoopR(){const D=targetDc();return trueScale()?EX*.75*camF(D)/D:R*.98}
