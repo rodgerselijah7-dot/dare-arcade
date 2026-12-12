@@ -425,7 +425,7 @@ window.dareTrade = app;
 app.start();
 
 // Auto-update: when a new version is deployed, reload into it (the home screen's Resume brings you back).
-const BUILD = '2026.12.11-3';
+const BUILD = '2026.12.12-1';
 async function checkUpdate() {
   try {
     if (document.hidden || window.dareTrade?.replay) return;

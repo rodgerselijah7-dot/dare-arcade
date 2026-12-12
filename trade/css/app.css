@@ -723,3 +723,6 @@ body.beginner #main { --tools-w: 0px; }
 }
 .qq label { flex-direction: row !important; justify-content: flex-start !important; align-items: flex-start; text-align: left; font-size: 14px; color: var(--text); text-transform: none; letter-spacing: 0; }
 .qq input[type=radio] { width: auto !important; height: auto; flex: none; margin: 3px 0 0; accent-color: var(--amber); }
+.cert.sheet { text-align: left; } .cert.sheet .sheet-h { border: 0; padding: 0; display: block; margin: 8px 0 14px; }
+.cert.sheet ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; }
+.crs-incl { margin: 12px 0 0; font-size: 13px; }

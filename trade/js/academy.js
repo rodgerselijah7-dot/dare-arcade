@@ -568,7 +568,12 @@ export class Academy {
     $('[data-back]', b).onclick = () => this.open('classroom');
     const st = this.app.store;
     $('[data-seats]', b).onclick = async () => {
-      if (st.ents.coach?.active && st.ents.manage) return st.portal();
+      if (st.ents.coach?.active && st.ents.coach.source === 'subscription') {
+        const n = await this.app.ui.ask(`Change student seats\n\nYou have ${st.ents.coach.seats}. Each seat is $5 per month; changes are prorated on your next bill.`, { input: true, value: String(st.ents.coach.seats), ok: 'Update seats' });
+        if (!n) return;
+        try { const r = await st.api({ op: 'seats', code: st.code, seats: Math.floor(+n) }, 'POST'); st.P.ents = r.ents; this.app.save(); this.app.ui.toast(`Coach plan now covers ${r.ents.coach.seats} students`, 'info'); this.dashboard(c); } catch (e) { this.app.ui.toast(e.message, 'warn'); }
+        return;
+      }
       const n = await this.app.ui.ask(`Coach plan\n\n$5 per student per month. How many students will you teach? (You can change this anytime.)`, { input: true, value: '10', ok: 'Continue to checkout' });
       if (n) st.checkout('trade-coach', { seats: Math.max(1, Math.min(500, Math.floor(+n) || 10)) });
     };

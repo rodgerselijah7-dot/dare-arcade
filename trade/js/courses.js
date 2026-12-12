@@ -29,6 +29,7 @@ export class Courses {
       }
       case 'drill': { const best = L.drillBest?.[task.drill]?.score || 0; return { done: best >= task.min, have: Math.min(best, task.min), need: task.min, detail: `Best score ${best}/10` }; }
       case 'replay': { const n = (app.state.replayAccount?.trades || []).length - (st?.base?.replay || 0); return { done: n >= task.n, have: Math.max(0, Math.min(n, task.n)), need: task.n }; }
+      case 'watchlist': { const base = new Set(st?.base?.watch || []), n = (app.state.watchlist || []).filter(x => !base.has(x)).length; return { done: n >= task.n, have: Math.min(n, task.n), need: task.n, detail: `${Math.min(n, task.n)} of ${task.n} new symbols` }; }
       case 'plan': {
         const ok = Object.entries(a.sessions || {}).some(([k, s]) => s.plan && s.plan.maxTrades && s.plan.maxLoss && keyDate(k) >= dayStart(start));
         return { done: ok, have: ok ? 1 : 0, need: 1, detail: ok ? 'Session plan written' : 'No session plan yet' };
@@ -69,6 +70,7 @@ export class Courses {
     const c = cat.courses.find(x => x.id === cid);
     if (!c) return this.renderCatalog(b, cat);
     if (sub === 'cert') return this.renderCert(b, c);
+    if (sub === 'sheet') return this.renderSheet(b, c);
     if (sub) return this.renderLesson(b, c, sub);
     return this.renderCourse(b, c, cat);
   }
@@ -84,7 +86,7 @@ export class Courses {
       ${allOwned ? '' : `<div class="card crs-bundle"><div><h3>${esc(cat.bundle.name)}</h3><p class="muted">Every course for $${cat.bundle.price} — save $${cat.courses.reduce((s, c) => s + c.price, 0) - cat.bundle.price}.</p></div><button class="btn primary-s" data-buy="${cat.bundle.id}">Get all three · $${cat.bundle.price}</button></div>`}
       ${S.isPro ? '' : `<div class="card crs-bundle"><div><h3>DARE Trade Pro · $${cat.pro.price}/month</h3><p class="muted">${cat.pro.perks.join(' · ')}.</p></div><button class="btn" data-buy="trade-pro">Get Pro</button></div>`}
       <p class="crs-code"><button class="linkish" data-havecode>Already bought? Enter your DARE code</button></p>
-      <p class="disclaimer">Courses are educational and use paper trading only. Nothing in them is investment advice, and no course can promise trading results.</p>`;
+      <p class="disclaimer">Courses are educational and use paper trading only. Nothing in them is investment advice, and no course can promise trading results. <a href="terms.html" target="_blank">Terms & refunds</a></p>`;
     $$('[data-open]', b).forEach(x => x.onclick = () => this.app.academy.open('courses', x.dataset.open));
     $$('[data-buy]', b).forEach(x => x.onclick = () => S.checkout(x.dataset.buy));
     $('[data-havecode]', b).onclick = () => S.enterCode();
@@ -95,12 +97,14 @@ export class Courses {
       <div class="crs-head"><span class="crs-lvl">${esc(c.level)}</span><h2>${esc(c.name)}</h2><p>${esc(c.tagline)}</p>
       ${own ? `<div class="bar"><i style="width:${st.done / st.n * 100}%"></i></div><small class="muted">${st.done} of ${st.n} lessons complete</small>` : `<div class="qbtns"><button class="btn primary-s" data-buy="${c.id}">Buy course · $${c.price}</button></div>`}</div>
       <ol class="crs-lessons">${c.lessons.map((l, i) => { const open = own || l.free, done = own && this.lessonDone(c.id, l); return `<li class="${done ? 'done' : ''}"><button data-lesson="${l.id}" ${open ? '' : 'data-locked'}>
-        <i>${done ? icon('check', 14) : i + 1}</i><span><b>${esc(l.title)}</b><small>${l.minutes} min read · quiz · practice assignment${l.free && !own ? ' · <em>Free preview</em>' : ''}</small></span>${open ? '' : `<em class="lock">${icon('lock', 14)}</em>`}</button></li>`; }).join('')}</ol>
+        <i>${done ? icon('check', 14) : i + 1}</i><span><b>${l.capstone ? 'Capstone: ' : ''}${esc(l.title.replace(/^Capstone: /, ''))}</b><small>${l.minutes} min read · quiz · ${l.capstone ? 'capstone project' : 'practice assignment'}${l.free && !own ? ' · <em>Free preview</em>' : ''}</small></span>${open ? '' : `<em class="lock">${icon('lock', 14)}</em>`}</button></li>`; }).join('')}</ol>
+      ${own ? `<div class="card crs-bundle"><div><h3>Cheat sheet</h3><p class="muted">Every formula, rule and checklist from this course on one printable page.</p></div><button class="btn" data-sheet>Open cheat sheet</button></div>` : `<p class="muted crs-incl">Includes ${c.lessons.length} lessons (about ${c.lessons.reduce((s, l) => s + l.minutes, 0)} minutes of reading), ${c.lessons.length * 3} quiz questions, ${c.lessons.length} graded practice assignments including a capstone, a printable cheat sheet and a certificate of completion.</p>`}
       ${own && st.complete ? `<div class="card crs-bundle"><div><h3>Course complete</h3><p class="muted">Print your certificate of completion.</p></div><button class="btn primary-s" data-cert>View certificate</button></div>` : ''}`;
     $('[data-back]', b).onclick = () => this.app.academy.open('courses');
     $$('[data-buy]', b).forEach(x => x.onclick = () => this.store.checkout(x.dataset.buy));
     $$('[data-lesson]', b).forEach(x => x.onclick = () => x.hasAttribute('data-locked') ? this.store.checkout(c.id) : this.app.academy.open('courses', `${c.id}/${x.dataset.lesson}`));
     const ce = $('[data-cert]', b); if (ce) ce.onclick = () => this.app.academy.open('courses', `${c.id}/cert`);
+    const sh = $('[data-sheet]', b); if (sh) sh.onclick = () => this.app.academy.open('courses', `${c.id}/sheet`);
   }
   async lesson(cid, lid) {
     const k = `${cid}/${lid}`; if (this.cache[k]) return this.cache[k];
@@ -146,7 +150,7 @@ export class Courses {
       $('[data-score]', b).textContent = score >= PASS ? `${score}/${l.quiz.length} — passed` : `${score}/${l.quiz.length} — get ${PASS} right to pass`;
       if (score >= PASS) this.app.academy?.xp?.(10, 'Quiz passed');
     };
-    const sb = $('[data-start]', b); if (sb) sb.onclick = () => { p.start = { t: Date.now(), base: { replay: (this.app.state.replayAccount?.trades || []).length } }; this.app.save(); this.renderLesson(b, c, lid); };
+    const sb = $('[data-start]', b); if (sb) sb.onclick = () => { p.start = { t: Date.now(), base: { replay: (this.app.state.replayAccount?.trades || []).length, watch: [...(this.app.state.watchlist || [])] } }; this.app.save(); this.renderLesson(b, c, lid); };
     const rc = $('[data-recheck]', b); if (rc) rc.onclick = () => this.renderLesson(b, c, lid);
     const go = $('[data-go]', b); if (go) go.onclick = () => this.goPractice(l.task);
   }
@@ -156,6 +160,17 @@ export class Courses {
     if (t.type === 'plan') return ac.open('session');
     if (t.type === 'replay') { if (this.store.isPro) return ac.open('replay'); ac.close(); this.app.ui.toast('Pick a chart and press Replay to rewind it', 'info', 5000); return; }
     ac.close(); this.app.ui.setView(innerWidth <= 900 ? 'trade' : 'chart');
+  }
+  async renderSheet(b, c) {
+    b.innerHTML = '<p class="muted">Loading…</p>';
+    try {
+      const r = await this.store.api({ op: 'sheet', course: c.id, code: this.store.code });
+      b.innerHTML = `<button class="linkish back" data-back>${icon('chevL', 14)} ${esc(c.name)}</button>
+        <div class="cert sheet" id="certBox"><small>DARE TRADE ACADEMY · CHEAT SHEET</small><h2 class="sheet-h">${esc(r.name)}</h2><ol>${r.items.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="cert-note">Paper-trading education. Not investment advice.</p></div>
+        <div class="qbtns"><button class="btn" data-print>Print or save as PDF</button></div>`;
+      $('[data-print]', b).onclick = () => { document.body.classList.add('printing-cert'); window.print(); setTimeout(() => document.body.classList.remove('printing-cert'), 500); };
+    } catch (e) { b.innerHTML = `<button class="linkish back" data-back>${icon('chevL', 14)} ${esc(c.name)}</button><p>${esc(e.message)}</p>`; }
+    $('[data-back]', b).onclick = () => this.app.academy.open('courses', c.id);
   }
   renderCert(b, c) {
     const p = this.prog(c.id), st = this.courseState(c);

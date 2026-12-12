@@ -7,7 +7,8 @@
 //   GET  ?s=shop&op=claim&session_id=cs_...         -> { code, ents }      after Stripe redirects back
 //   GET  ?s=shop&op=me&code=XXXX-XXXX-XXXX          -> { ents }
 //   POST ?s=shop  { op:'restore', email }            -> emails the code (needs RESEND_API_KEY)
-//   POST ?s=shop  { op:'portal', code }              -> { url } Stripe billing portal for subscriptions
+//   POST ?s=shop  { op:'portal', code }              -> { url } Stripe billing portal (cancel, card, invoices)
+//   POST ?s=shop  { op:'seats', code, seats }        -> change Coach plan seats (prorated)
 //   GET  ?s=shop&op=lesson&course=&lesson=&code=    -> lesson body, quiz, task (free preview or owned)
 //   POST ?s=shop  { op:'cert', code, course, name }  -> { id } certificate of completion
 //   POST ?s=shop&op=hook&session_id=cs_...          -> grants + emails the receipt (called by the arcade's Stripe webhook)
@@ -163,6 +164,7 @@ export default async function handler(req, res) {
       const meta = { source: 'dare-arcade', kind: 'trade', item, code: isCode(code) ? code : '' };
       const common = {
         allow_promotion_codes: true, billing_address_collection: 'auto', automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === 'true' },
+        custom_text: { submit: { message: `Educational paper-trading content, not investment advice. Terms and refunds: ${site}/trade/terms.html` } },
         success_url: `${site}/trade/?purchase={CHECKOUT_SESSION_ID}`, cancel_url: `${site}/trade/?purchase=cancelled`, metadata: meta,
       };
       const desc = 'Educational practice content. Not investment advice. No guarantee of trading results.';
@@ -227,6 +229,17 @@ export default async function handler(req, res) {
       catch { return res.status(502).json({ error: 'Subscription management isn\'t available yet. Reply to your receipt email to change or cancel.' }); }
     }
 
+    if (op === 'seats' && req.method === 'POST') { // change Coach plan seats (prorated by Stripe)
+      const code = clean(b.code); const lic = isCode(code) && await getLic(code); const sub = lic?.trade?.subs?.coach;
+      const n = Math.floor(+b.seats);
+      if (!sub?.id) return res.status(404).json({ error: 'No coach plan found for this code.' });
+      if (!(n >= 1 && n <= 500)) return res.status(400).json({ error: 'Choose between 1 and 500 students.' });
+      const x = await stripe('GET', `subscriptions/${sub.id}`);
+      const item = x.items?.data?.[0]; if (!item) return res.status(409).json({ error: 'Subscription not found.' });
+      await stripe('POST', `subscriptions/${sub.id}`, { items: { 0: { id: item.id, quantity: n } }, proration_behavior: 'create_prorations' });
+      Object.assign(sub, { seats: n, checked: 0 }); await putLic(code, lic);
+      return res.json({ ents: await entsFor(code) });
+    }
     if (op === 'lesson') {
       const c = courseById(String(q.course || '')), l = c?.lessons.find(x => x.id === q.lesson);
       if (!l) return res.status(404).json({ error: 'Lesson not found.' });
@@ -237,6 +250,11 @@ export default async function handler(req, res) {
       return res.json({ course: c.id, lesson: { id: l.id, title: l.title, minutes: l.minutes, body: l.body, quiz: l.quiz, task: l.task, free: !!l.free } });
     }
 
+    if (op === 'sheet') {
+      const c = courseById(String(q.course || '')); const e = c && await entsFor(q.code);
+      if (!e?.courses.includes(c.id)) return res.status(402).json({ error: 'The cheat sheet comes with the course.' });
+      return res.json({ course: c.id, name: c.name, items: c.cheatsheet || [] });
+    }
     if (op === 'cert' && req.method === 'POST') {
       const c = courseById(String(b.course || '')); const e = c && await entsFor(b.code);
       if (!e?.courses.includes(c.id)) return res.status(402).json({ error: 'Certificates are for course owners.' });

@@ -112,7 +112,7 @@ export class Store {
     return `<div class="upsell"><span class="up-tag">PRO</span><h3>${esc(n)}</h3><p>${esc(d)}</p>
       <ul>${['Replay Lab with famous market days', 'Prop-firm style challenges', 'Two- and four-chart layouts', 'Multiple practice accounts'].map(x => `<li>${icon('check', 14)} ${x}</li>`).join('')}</ul>
       <div class="qbtns"><button class="btn primary" data-buy="trade-pro">Get Pro · $12/month</button><button class="btn" data-havecode>I have a code</button></div>
-      <p class="muted small">Cancel anytime. Everything else in DARE Trade stays free.</p></div>`;
+      <p class="muted small">Cancel anytime. Everything else in DARE Trade stays free. <a href="terms.html" target="_blank">Terms</a></p></div>`;
   }
   bindUpsell(root) {
     root.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => this.checkout(b.dataset.buy));
