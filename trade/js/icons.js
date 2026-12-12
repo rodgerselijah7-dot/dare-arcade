@@ -51,6 +51,7 @@ const P = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
   activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   check: '<path d="M4 12l5 5L20 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
   ticket: '<path d="M5 12h14M13 6l6 6-6 6"/>',
 };
 export function icon(name, size = 16) {

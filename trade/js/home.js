@@ -59,6 +59,7 @@ export class Home {
       <p class="home-greet">${greet}${name ? `, ${esc(name)}` : ''}.</p>
       <button class="home-resume" data-resume><small>Continue where you left off</small><b>${esc(r.title)}</b>${r.sub ? `<span>${esc(r.sub)}</span>` : ''}<i>Resume ${icon('play', 14)}</i></button>
       <button class="home-tour" data-tour><i>${icon('compass', 20)}</i><span><b>Tour guide</b><small>Walk through every part of DARE Trade, one step at a time</small></span><em>Start</em></button>
+      ${this.pathHTML()}
       <div class="home-stats">
         <div><small>Equity</small><b>${usd(eq)}</b></div>
         <div><small>Today</small><b class="${day > 0 ? 'up' : day < 0 ? 'down' : ''}">${usd(day, true)}</b></div>
@@ -66,12 +67,27 @@ export class Home {
         <div><small>Working orders</small><b>${ord}</b></div>
       </div>
       <div class="home-tiles">${tiles.map(([id, ic, n, d]) => `<button data-go="${id}"><i>${icon(ic, 20)}</i><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+      <p class="home-foot"><button class="linkish" data-mode>${app.mode.beginner ? 'Beginner mode · Show every tool (Pro mode)' : 'Pro mode · Switch to Beginner mode'}</button></p>
       <p class="home-foot">Practice only — paper money, real market prices. Nothing here is investment advice.</p>
     </div>`;
     el.querySelector('[data-resume]').onclick = () => this.resume();
     el.querySelector('[data-tour]').onclick = () => this.tour();
+    el.querySelector('[data-mode]').onclick = () => app.mode.set(app.mode.beginner ? 'pro' : 'beginner');
+    el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => this.path.s[+b.dataset.sp].go());
+    const pro = el.querySelector('[data-gopro]'); if (pro) pro.onclick = () => app.mode.set('pro');
     el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => this.go(b.dataset.go));
     document.body.classList.add('home-open');
+  }
+
+  // Beginner starter path: what to do next, in order
+  pathHTML() {
+    const m = this.app.mode; if (!m?.beginner) return '';
+    const p = this.path = m.progress();
+    if (!p.next) return `<div class="home-path done"><small>Starter path complete</small><b>You're ready for every tool</b><span>Pro mode adds advanced orders, the order book, drawing tools, replay and multi-chart layouts.</span><button class="btn primary-s" data-gopro>Switch to Pro mode</button></div>`;
+    const i = p.s.indexOf(p.next);
+    return `<div class="home-path"><div class="hp-top"><small>Your starter path</small><span>${p.n} of ${p.total}</span></div><div class="bar"><i style="width:${p.n / p.total * 100}%"></i></div>
+      <button class="hp-next" data-sp="${i}"><i>${i + 1}</i><span><b>${esc(p.next.title)}</b><small>${esc(p.next.sub)}</small></span><em>Go</em></button>
+      <details><summary>See all ${p.total} steps</summary><ol class="spath">${p.s.map((x, k) => `<li class="${x.done ? 'done' : x === p.next ? 'next' : ''}"><button data-sp="${k}"><i>${x.done ? icon('check', 14) : k + 1}</i><span><b>${esc(x.title)}</b></span></button></li>`).join('')}</ol></details></div>`;
   }
 
   hide() { document.body.classList.remove('home-open'); setTimeout(() => window.dispatchEvent(new Event('resize')), 50); }

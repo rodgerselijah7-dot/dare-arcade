@@ -10,6 +10,7 @@ import { Palette } from './palette.js';
 import { Sync } from './sync.js';
 import { Tour } from './tour.js';
 import { Home } from './home.js';
+import { Mode } from './mode.js';
 
 const KEY = 'dare-trade:v1';
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -32,6 +33,7 @@ function loadState() {
     enforceHours: true, pdtRule: true, ssrRule: true, halts: true, tilt: true, tiltLosses: 3, tiltCooldown: 15, checklist: true, ...s.prefs };
   if (s.prefs.drawColor === '#f5b942') s.prefs.drawColor = null; // follow the theme accent
   for (const p of s.panes || []) for (const i of p.indicators || []) if (i.color === '#f5b942' || i.color === '#e0e0e0') i.color = '#a1a1aa';
+  if (!s.prefs.mode) s.prefs.mode = (s.accounts || []).reduce((n, a) => n + (a.trades?.length || 0), 0) >= 10 ? 'pro' : 'beginner';
   s.prefs.checklistMode ||= s.prefs.checklist === false ? 'off' : 'every'; // every entry | first entry of each session | off
   s.learn ||= { done: {}, xp: 0, drillBest: {}, seen: {}, group: 'DARE' };
   return s;
@@ -57,6 +59,7 @@ class App {
     this.sync = new Sync(this);
     this.tour = new Tour(this);
     this.home = new Home(this);
+    this.mode = new Mode(this);
   }
 
   get account() { return this.state.accounts.find(a => a.id === this.state.activeId) || this.state.accounts[0]; }
@@ -102,6 +105,7 @@ class App {
     window.addEventListener('beforeunload', () => this.save());
     document.addEventListener('keydown', e => this.hotkey(e));
     this.ui.refreshAll();
+    this.mode.apply();
     this.home.ready = true;
     if (/^#tour$/i.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); this.state.onboarded = true; setTimeout(() => this.tour.start(), 800); }
     else if (!this.state.onboarded) this.ui.welcome();
@@ -198,6 +202,8 @@ class App {
 
   onEngineEvent(type, d, replay, eng) {
     if (eng) this.coach.onEvent(eng, type, d);
+    if (!replay) this.mode.explain(type, d);
+    if (['fill', 'order', 'cancel', 'reject'].includes(type)) setTimeout(() => this.ui.renderTicketActions?.(), 0);
     if (type === 'fill' && !replay && eng) this.rules.evaluate(eng);
     if (type === 'fill') {
       const f = d.fill;
@@ -413,7 +419,7 @@ window.dareTrade = app;
 app.start();
 
 // Auto-update: when a new version is deployed, reload into it (the home screen's Resume brings you back).
-const BUILD = '2026.12.03-5';
+const BUILD = '2026.12.11-1';
 async function checkUpdate() {
   try {
     if (document.hidden || window.dareTrade?.replay) return;

@@ -33,16 +33,21 @@ export class Academy {
   get acct() { return this.app.account; }
   xp(n, why) { this.L.xp += n; this.app.ui.toast(`+${n} XP · ${why}`, 'info', 1800); this.app.save(); }
 
+  // Beginner mode shows the essentials; the rest of the Academy unlocks in Pro mode
+  get tabs() { return this.app.mode?.beginner ? TABS.filter(t => ['home', 'coach', 'lessons', 'glossary', 'drills', 'classroom'].includes(t[0])) : TABS; }
   open(tab = this.tab, arg) {
+    const tabs = this.tabs;
+    if (!tabs.some(t => t[0] === tab) && this.app.mode?.beginner && !['replay', 'session', 'setups', 'calc', 'challenges', 'community'].includes(tab)) tab = 'home';
     this.tab = tab; this.arg = arg;
     this.app.home?.track({ view: 'academy', tab, arg });
     const el = $('#academy');
     el.classList.add('open'); document.body.classList.add('academy-open');
     el.innerHTML = `<div class="ac-head"><b>DARE <span>ACADEMY</span></b><span class="ac-xp">${this.L.xp} XP</span><button class="ac-x" title="Close">${icon('x', 16)}</button></div>
-      <nav class="ac-nav">${TABS.map(([id, ic, n, g], i) => `${g && g !== TABS[i - 1][3] ? `<span class="ac-g">${g}</span>` : ''}<button data-tab="${id}" class="${id === tab ? 'on' : ''}"><i>${icon(ic)}</i>${n}</button>`).join('')}</nav>
+      <nav class="ac-nav">${tabs.map(([id, ic, n, g], i) => `${g && g !== tabs[i - 1][3] ? `<span class="ac-g">${g}</span>` : ''}<button data-tab="${id}" class="${id === tab ? 'on' : ''}"><i>${icon(ic)}</i>${n}</button>`).join('')}${this.app.mode?.beginner ? `<button class="ac-more" data-promode><i>${icon('plus')}</i>More tools</button>` : ''}</nav>
       <div class="ac-body" id="acBody"></div>`;
     $('.ac-x', el).onclick = () => this.close();
-    $$('.ac-nav button', el).forEach(b => b.onclick = () => this.open(b.dataset.tab));
+    $$('.ac-nav button[data-tab]', el).forEach(b => b.onclick = () => this.open(b.dataset.tab));
+    const pm = $('[data-promode]', el); if (pm) pm.onclick = async () => { if (await this.app.ui.ask('More tools\n\nPro mode adds Session plans, Setups, Calculators, Replay Lab, Challenges and Community, plus advanced orders, the order book and drawing tools. Switch to Pro mode? You can switch back anytime in Settings.', { ok: 'Switch to Pro' })) this.app.mode.set('pro'); };
     $('.ac-nav .on', el)?.scrollIntoView({ inline: 'center', block: 'nearest' });
     const body = $('#acBody', el);
     this[`r_${tab}`](body, arg);
@@ -87,7 +92,10 @@ export class Academy {
     const next = lessons.find(l => !this.L.done[l.id]);
     const today = dayKey(Date.now()), sess = this.acct.sessions?.[today], rc = this.app.coach.reportCard(this.acct);
     const c = this.acct.challenge;
+    const beg = this.app.mode?.beginner, sp = beg ? this.app.mode.progress() : null;
     b.innerHTML = `<div class="ac-grid">
+      ${beg ? `<div class="card wide"><h4>Your starter path · ${sp.n} of ${sp.total}</h4><div class="bar"><i style="width:${sp.n / sp.total * 100}%"></i></div>
+        <ol class="spath">${sp.s.map((x, i) => `<li class="${x.done ? 'done' : x === sp.next ? 'next' : ''}"><button data-sp="${i}"><i>${x.done ? icon('check', 14) : i + 1}</i><span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span></button></li>`).join('')}</ol></div>` : ''}
       <div class="card hero"><div class="ring" style="--p:${m.score}"><b>${m.score}</b><small>${T('mastery-score', 'Mastery')}</small></div>
         <div><h3>${m.level}</h3><p class="muted">${m.n ? `Graded on your last ${m.n} trades. Process beats P&L — clean trades raise it.` : 'Close a few trades to get your first Mastery Score.'}</p>
         <button class="btn sm" data-go="tab:coach">See the breakdown</button></div></div>
@@ -100,7 +108,8 @@ export class Academy {
       <div class="card"><h4>Term of the day</h4>${(() => { const t = GLOSSARY[Math.floor(Date.now() / 864e5) % GLOSSARY.length]; return `<p><b>${T(t.id)}</b> — ${esc(t.def)}</p>`; })()}</div>
     </div><p class="disclaimer">DARE Trade is a practice simulator. Nothing here is investment advice.</p>`;
     this.bindCommon(b);
-    $('[data-blind]', b).onclick = () => this.blindReplay();
+    if (beg) { $$('.ac-grid > .card', b).forEach(c => { const h = c.querySelector('h4')?.textContent || ''; if (/^(Challenge|Today’s session|Learning path)/.test(h)) c.remove(); }); $('[data-blind]', b)?.remove(); $$('[data-sp]', b).forEach(x => x.onclick = () => sp.s[+x.dataset.sp].go()); }
+    const bl = $('[data-blind]', b); if (bl) bl.onclick = () => this.blindReplay();
   }
   bindCommon(b) {
     $$('[data-go]', b).forEach(x => x.onclick = () => this.go(x.dataset.go));

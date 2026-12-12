@@ -22,16 +22,18 @@
     <button id="symBtn" class="symbtn" title="Change symbol (type any letter)"></button>
     <div id="tfs" class="tfs hide-sm"></div>
     <select id="tfSel" class="sel show-sm" title="Timeframe"></select>
-    <select id="typeSel" class="sel hide-sm" title="Chart type"></select>
     <button id="indBtn" class="tb" title="Indicators" data-icon="activity"><span class="hide-sm">Indicators</span></button>
-    <div id="layoutBtns" class="seg hide-md" title="Chart layout"><button data-l="1" title="One chart" data-icon="layout1"></button><button data-l="2" title="Two charts" data-icon="layout2"></button><button data-l="4" title="Four charts" data-icon="layout4"></button></div>
+    <div class="popwrap hide-sm pro-only" id="viewWrap">
+      <button id="viewBtn" class="tb" title="Chart style and layout" data-icon="layout2"><span class="hide-md">Chart</span></button>
+      <div id="viewPop" class="pop"><small>Chart style</small><select id="typeSel" class="sel" title="Chart type"></select><small>Layout</small><div id="layoutBtns" class="seg" title="Chart layout"><button data-l="1" title="One chart" data-icon="layout1"></button><button data-l="2" title="Two charts" data-icon="layout2"></button><button data-l="4" title="Four charts" data-icon="layout4"></button></div></div>
+    </div>
   </div>
   <div class="grow"></div>
   <div class="tgroup">
     <button id="cmdBtn" class="tb cmdbtn" title="Search everything (Ctrl+K or /)" data-icon="search"><span class="hide-md">Search</span><kbd class="hide-md">Ctrl K</kbd></button>
-    <button id="replayBtn" class="tb" title="Bar replay" data-icon="replay"><span class="hide-md">Replay</span></button>
+    <button id="replayBtn" class="tb pro-only" title="Bar replay" data-icon="replay"><span class="hide-md">Replay</span></button>
     <button id="acadBtn" class="tb acad hide-sm" title="Academy: lessons, drills, glossary, coach" data-icon="cap"><span class="hide-md">Academy</span></button>
-    <button id="sessBtn" class="tb hide-sm" title="Session plan & report card" data-icon="clipboard"><span class="hide-md">Session</span></button>
+    <button id="sessBtn" class="tb hide-sm" hidden title="Session plan & report card" data-icon="clipboard"><span class="hide-md">Session</span></button>
     <button id="inboxBtn" class="tb inbox" title="Alerts & activity" data-icon="bell"><i id="inboxBadge" class="badge"></i></button>
     <div id="acct" class="acct acct-slot" title="Open performance"></div>
     <button id="settingsBtn" class="tb" title="Settings" data-icon="gear"></button>
@@ -39,10 +41,10 @@
 </header>
 
 <main id="main">
-  <nav id="tools" class="tools"></nav>
+  <nav id="tools" class="tools pro-only"></nav>
   <section id="center">
     <div id="charts"></div>
-    <button id="drawToggle" class="drawtoggle show-sm" title="Drawing tools" data-icon="trend"></button>
+    <button id="drawToggle" class="drawtoggle show-sm pro-only" title="Drawing tools" data-icon="trend"></button>
     <div id="replayBar" class="replaybar"></div>
     <div id="quickbar" class="quickbar">
       <button id="qbSell" class="sell">SELL</button>
@@ -53,7 +55,7 @@
   </section>
   <aside id="side">
     <div id="acctT" class="acct acctm acct-slot"></div>
-    <div id="sideTabs" class="tabs"><button data-tab="watch">Watchlist</button><button data-tab="book">Order book</button><button data-tab="tape">Time & sales</button></div>
+    <div id="sideTabs" class="tabs"><button data-tab="watch">Watchlist</button><button data-tab="book" class="pro-only">Order book</button><button data-tab="tape" class="pro-only">Time & sales</button></div>
     <div class="spanels">
       <div id="watch" class="spanel"></div>
       <div id="book" class="spanel"></div>

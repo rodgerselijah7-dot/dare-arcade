@@ -53,6 +53,8 @@ export class UI {
     $('#cmdBtn').onclick = () => this.palette();
     const br = $('#top .brand'); if (br) { br.style.cursor = 'pointer'; br.title = 'Home'; br.onclick = () => this.app.home.show(); }
     $('#homeBtn').onclick = () => this.app.home.show();
+    $('#viewBtn').onclick = (e) => { e.stopPropagation(); const w = $('#viewWrap'), r = $('#viewBtn').getBoundingClientRect(), pop = $('#viewPop'); pop.style.top = `${r.bottom + 6}px`; pop.style.left = `${Math.min(r.left, innerWidth - 210)}px`; w.classList.toggle('open'); };
+    document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#viewWrap')) $('#viewWrap')?.classList.remove('open'); });
     $('#inboxBtn').onclick = () => this.inbox();
     $('#drawToggle').onclick = () => { document.body.classList.toggle('show-tools'); $('#drawToggle').classList.toggle('on', document.body.classList.contains('show-tools')); setTimeout(() => window.dispatchEvent(new Event('resize')), 30); };
     $('#cmd').addEventListener('pointerdown', (e) => { if (e.target.id === 'cmd') this.closePalette(); });
@@ -76,7 +78,7 @@ export class UI {
     if (v !== 'academy' && document.body.classList.contains('academy-open')) { $('#academy').classList.remove('open'); document.body.classList.remove('academy-open'); }
     document.body.dataset.view = v;
     $$('#mnav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-    if (v === 'trade' && innerWidth < 900) this.setSideTab('book');
+    if (v === 'trade' && innerWidth < 900) this.setSideTab(this.app.mode?.beginner ? 'watch' : 'book');
     if (v === 'watch' && innerWidth < 900) this.setSideTab('watch');
     if (v === 'more') this.settings();
     if (v === 'academy') this.app.academy.open();
@@ -279,46 +281,57 @@ export class UI {
     const el = $('#ticket'); if (!el) return;
     const t = this.t, sym = this.app.activePane?.symbol || '';
     const unit = isCrypto(sym) ? sym.split('-')[0] : 'shares';
+    const beg = this.app.mode?.beginner;
+    if (beg && !['market', 'limit'].includes(t.type)) t.type = 'market';
+    if (t.bracket && !t.sl && !t.tp) this.prefillBracket();
     el.innerHTML = `
       <div class="tk-head"><b>${esc(sym)}</b>${this.app.replay ? '<span class="tag replay">REPLAY</span>' : ''}<div id="tQuote" class="tquote"></div><div id="tRules" class="trules"></div></div>
-      <div class="sidebtns"><button data-side="buy" class="${t.side === 'buy' ? 'on' : ''}">Buy</button><button data-side="sell" class="${t.side === 'sell' ? 'on' : ''}">Sell / Short</button></div>
+      <div class="sidebtns"><button data-side="buy" class="${t.side === 'buy' ? 'on' : ''}">Buy</button><button data-side="sell" class="${t.side === 'sell' ? 'on' : ''}">${beg ? 'Sell' : 'Sell / Short'}</button></div>
       <div class="tk-grid">
-        <label>${T('market-order', 'Order type ⓘ')}<select id="tType">${[['market', 'Market'], ['limit', 'Limit'], ['stop', 'Stop'], ['stop_limit', 'Stop limit'], ['trailing_stop', 'Trailing stop']].map(([v, n]) => `<option value="${v}" ${t.type === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <label>${T('time-in-force', 'Time in force ⓘ')}<select id="tTif">${[['gtc', 'GTC'], ['day', 'Day'], ['ioc', 'IOC']].map(([v, n]) => `<option value="${v}" ${t.tif === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="${beg ? 'full' : ''}">${T('market-order', beg ? 'How to buy/sell ⓘ' : 'Order type ⓘ')}<select id="tType">${(beg ? [['market', 'Market (right now)'], ['limit', 'Limit (at my price)']] : [['market', 'Market'], ['limit', 'Limit'], ['stop', 'Stop'], ['stop_limit', 'Stop limit'], ['trailing_stop', 'Trailing stop']]).map(([v, n]) => `<option value="${v}" ${t.type === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        ${beg ? '' : `<label>${T('time-in-force', 'Time in force ⓘ')}<select id="tTif">${[['gtc', 'GTC'], ['day', 'Day'], ['ioc', 'IOC']].map(([v, n]) => `<option value="${v}" ${t.tif === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}
         <label class="full">Quantity <small>(${unit})</small><div class="qtyrow"><button data-q="-">−</button><input id="tQty" type="number" inputmode="decimal" min="0" step="any" value="${t.qty}"><button data-q="+">＋</button></div></label>
-        <div class="full quick">${[10, 25, 50, 100].map(p => `<button data-bp="${p}">${p}% BP</button>`).join('')}</div>
+        <div class="full quick"><small>${T('buying-power', 'Use buying power')}</small>${(beg ? [10, 25, 50] : [10, 25, 50, 100]).map(p => `<button data-bp="${p}">${p === 100 ? 'Max' : p + '%'}</button>`).join('')}</div>
         <label data-f="limit">Limit price<input id="tLimit" type="number" inputmode="decimal" step="any" value="${t.limit}"></label>
         <label data-f="stop">Stop price<input id="tStop" type="number" inputmode="decimal" step="any" value="${t.stop}"></label>
         <label data-f="trail" class="full">Trail by<div class="qtyrow"><input id="tTrail" type="number" inputmode="decimal" step="any" value="${t.trail}"><select id="tTrailU"><option ${t.trailUnit === '$' ? 'selected' : ''}>$</option><option ${t.trailUnit === '%' ? 'selected' : ''}>%</option></select></div></label>
       </div>
-      <label class="chk"><input type="checkbox" id="tBracket" ${t.bracket ? 'checked' : ''}> Bracket (take profit + stop loss) ${T('bracket-order', 'ⓘ')}</label>
+      <label class="chk"><input type="checkbox" id="tBracket" ${t.bracket ? 'checked' : ''}> ${beg ? 'Protect this trade (stop loss + profit target)' : 'Bracket (take profit + stop loss)'} ${T('bracket-order', 'ⓘ')}</label>
       <div class="tk-grid bracket ${t.bracket ? '' : 'hidden'}">
         <label>Take profit<input id="tTp" type="number" inputmode="decimal" step="any" value="${t.tp}"></label>
         <label>Stop loss<input id="tSl" type="number" inputmode="decimal" step="any" value="${t.sl}"></label>
-        <div class="full risk"><label>${T('position-sizing', 'Risk % of equity ⓘ')}<input id="tRisk" type="number" step="0.1" min="0" value="${t.riskPct}"></label><button id="tSize" class="btn sm">Size it</button><span id="tRR" class="muted"></span></div>
+        <div class="full risk"><label>${T('position-sizing', beg ? 'Risk per trade (% of account) ⓘ' : 'Risk % of equity ⓘ')}<input id="tRisk" type="number" step="0.1" min="0" value="${t.riskPct}"></label><button id="tSize" class="btn sm">Size it</button><span id="tRR" class="muted"></span></div>
       </div>
       <div id="tCalc" class="tcalc"></div>
       <button id="tSubmit" class="submit ${t.side}">—</button>
-      <div class="tk-actions"><button id="tFlat">Flatten</button><button id="tRev">Reverse</button><button id="tCancel">Cancel all</button></div>`;
+      <div id="tActs"></div>`;
     $$('.sidebtns button', el).forEach(b => b.onclick = () => { t.side = b.dataset.side; this.renderTicket(); });
     this.saveUI();
     const bind = (id, k, num = true) => { const i = $(id, el); i.oninput = () => { t[k] = num ? (i.value === '' ? '' : +i.value) : i.value; this.updateTicketCalc(); if (k === 'qty' || k === 'riskPct') this.saveUI(); if (k === 'qty') { const q = $('#qbQty'); if (q) q.value = i.value; } }; };
     bind('#tQty', 'qty'); bind('#tLimit', 'limit'); bind('#tStop', 'stop'); bind('#tTrail', 'trail'); bind('#tTp', 'tp'); bind('#tSl', 'sl'); bind('#tRisk', 'riskPct');
     $('#tType', el).onchange = (e) => { t.type = e.target.value; this.prefillPrices(); this.renderTicket(); };
-    $('#tTif', el).onchange = (e) => t.tif = e.target.value;
+    const tif = $('#tTif', el); if (tif) tif.onchange = (e) => t.tif = e.target.value;
     $('#tTrailU', el).onchange = (e) => t.trailUnit = e.target.value;
     $('#tBracket', el).onchange = (e) => { t.bracket = e.target.checked; if (t.bracket) this.prefillBracket(); this.renderTicket(); };
     $$('[data-q]', el).forEach(b => b.onclick = () => { const step = isCrypto(sym) ? (this.last(sym) > 1000 ? 0.01 : this.last(sym) > 1 ? 1 : 100) : 1; t.qty = Math.max(0, +((+t.qty || 0) + (b.dataset.q === '+' ? step : -step)).toFixed(6)); this.renderTicket(); });
     $$('[data-bp]', el).forEach(b => b.onclick = () => { const px = this.entryPrice(); if (!px) return; const bp = this.app.activeEngine.buyingPower() * +b.dataset.bp / 100; t.qty = isCrypto(sym) ? +(bp / px).toFixed(px > 100 ? 5 : 2) : Math.floor(bp / px); this.renderTicket(); });
     $('#tSize', el).onclick = () => this.sizeFromRisk();
     $('#tSubmit', el).onclick = () => this.submit();
-    $('#tFlat', el).onclick = () => this.app.activeEngine.flatten(sym);
-    $('#tRev', el).onclick = () => this.app.activeEngine.reverse(sym);
-    $('#tCancel', el).onclick = () => this.app.activeEngine.cancelAll(sym);
+    this.renderTicketActions();
     const show = { limit: ['limit', 'stop_limit'], stop: ['stop', 'stop_limit'], trail: ['trailing_stop'] };
     $$('[data-f]', el).forEach(l => l.classList.toggle('hidden', !show[l.dataset.f].includes(t.type)));
     $('#qbQty').value = t.qty;
     this.renderQuote(); this.updateTicketCalc(); this.renderRules();
+  }
+  // Close / reverse / cancel only appear when there is something to close or cancel
+  renderTicketActions() {
+    const el = $('#tActs'); if (!el) return;
+    const sym = this.app.activePane?.symbol || '', e = this.app.activeEngine, ea = e?.a || {}, beg = this.app.mode?.beginner;
+    const hasPos = !!(ea.positions?.[sym] && Math.abs(ea.positions[sym].qty) > 1e-12), hasOrd = (ea.orders || []).some(o => o.symbol === sym);
+    const html = hasPos || hasOrd ? `<div class="tk-actions">${hasPos ? `<button data-a="flat">Close position</button>${beg ? '' : '<button data-a="rev">Reverse</button>'}` : ''}${hasOrd ? `<button data-a="cancel">Cancel ${beg ? 'my' : 'all'} orders</button>` : ''}</div>` : '';
+    if (el.innerHTML === html) return;
+    el.innerHTML = html;
+    $$('[data-a]', el).forEach(b => b.onclick = () => { const a = b.dataset.a; a === 'flat' ? e.flatten(sym) : a === 'rev' ? e.reverse(sym) : e.cancelAll(sym); });
   }
   renderRules() {
     const el = $('#tRules'); if (!el) return;
@@ -326,6 +339,7 @@ export class UI {
     if (this.app.replay) { el.innerHTML = '<span class="rtag">Replay practice account</span>'; return; }
     const ses = session(sym); const live = !this.app.market.isSimulated(sym);
     tags.push(`<span class="rtag s-${ses.state.replace('/', '')}">${T('market-hours', ses.state === '24/7' ? '24/7' : ses.label)}${!isCrypto(sym) && !live ? ' · demo (hours not enforced)' : ''}</span>`);
+    if (this.app.mode?.beginner) { el.innerHTML = tags.join(''); return; }
     tags.push(`<span class="rtag">${T(a.settings.accountType === 'cash' ? 'cash-account' : 'margin-account', a.settings.accountType === 'cash' ? 'Cash acct' : `Margin ${a.settings.leverage}×`)}</span>`);
     if (!isCrypto(sym) && a.settings.accountType === 'margin' && this.app.state.prefs.pdtRule && e.equity() < 25000) tags.push(`<span class="rtag ${R.dayTradesUsed(a) >= 3 ? 'warn' : ''}">${T('pdt', `Day trades ${Math.max(0, 3 - R.dayTradesUsed(a))}/3 left`)}</span>`);
     if (a.settings.accountType === 'cash' && e.unsettledCash() > 0) tags.push(`<span class="rtag">${T('settlement', `${money(e.unsettledCash())} unsettled`)}</span>`);
@@ -771,8 +785,8 @@ export class UI {
 
   settings(sec = this.setSec || 'account') {
     const st = this.app.state, a = this.app.account, s = a.settings, pr = st.prefs;
-    this.modal('Settings', `<nav class="stabs"><button data-st="account">Accounts</button><button data-st="trading">Trading</button><button data-st="rules">Rules & discipline</button><button data-st="display">Display</button><button data-st="data">Data</button><button data-st="backup">Backup</button><button data-st="keys">Shortcuts</button></nav>
-      <section class="ssec" data-sec="account"><h4>Sync across devices</h4><div id="syncBox" class="card sync"></div><h4>Accounts</h4>
+    this.modal('Settings', `<nav class="stabs"><button data-st="account">Accounts</button><button data-st="trading" class="pro-only">Trading</button><button data-st="rules" class="pro-only">Rules & discipline</button><button data-st="display">Display</button><button data-st="data" class="pro-only">Data</button><button data-st="backup">Backup</button><button data-st="keys" class="pro-only">Shortcuts</button></nav>
+      <section class="ssec" data-sec="account"><h4>Experience</h4><div class="modepick">${[['beginner', 'Beginner', 'The essentials, a starter path, and plain-English help when market rules kick in'], ['pro', 'Pro', 'Every tool visible: advanced orders, order book, drawing tools, replay, layouts, all settings']].map(([id, n, d]) => `<button data-mode="${id}" class="${(this.app.state.prefs.mode || 'beginner') === id ? 'on' : ''}"><b>${n}</b><small>${d}</small></button>`).join('')}</div><h4>Sync across devices</h4><div id="syncBox" class="card sync"></div><h4>Accounts</h4>
       <div class="accts">${st.accounts.map(x => `<div class="acc ${x.id === a.id ? 'on' : ''}"><b>${esc(x.name)}</b><small>start ${money(x.settings.startingBalance)} · ${x.trades.length} trades</small>
         ${x.id === a.id ? '<span class="tag">active</span>' : `<button data-sw="${x.id}">Switch</button>`}<button data-rs="${x.id}">Reset</button>${st.accounts.length > 1 ? `<button data-del="${x.id}">Delete</button>` : ''}</div>`).join('')}</div>
       <div class="form inline"><label>New account name<input id="nN" placeholder="Small account challenge"></label><label>Starting balance<input id="nB" type="number" value="25000"></label><button class="btn" id="nGo">Create</button></div>
@@ -829,7 +843,10 @@ export class UI {
     </section><section class="ssec" data-sec="keys">${this.keysHTML()}</section>`, (b) => {
       this.renderSyncStatus();
       const show = (id) => { this.setSec = id; $$('.stabs button', b).forEach(x => x.classList.toggle('on', x.dataset.st === id)); $$('.ssec', b).forEach(x => x.classList.toggle('on', x.dataset.sec === id)); b.scrollTop = 0; };
-      $$('.stabs button', b).forEach(x => x.onclick = () => show(x.dataset.st)); show(sec);
+      $$('.stabs button', b).forEach(x => x.onclick = () => show(x.dataset.st));
+      if (this.app.mode?.beginner && ['trading', 'rules', 'data', 'keys'].includes(sec)) sec = 'account';
+      show(sec);
+      $$('[data-mode]', b).forEach(x => x.onclick = () => { this.app.mode.set(x.dataset.mode); this.closeModal(); this.settings('account'); });
       $$('[data-s]', b).forEach(i => i.onchange = () => { s[i.dataset.s] = i.type === 'checkbox' ? i.checked : i.tagName === 'SELECT' ? i.value : +i.value; if (i.dataset.s === 'accountType' && i.value === 'cash') { s.leverage = 1; s.allowShort = false; } this.app.save(); this.refreshAll(); this.renderTicket(); });
       $$('[data-p]', b).forEach(i => i.onchange = async () => {
         pr[i.dataset.p] = i.type === 'checkbox' ? i.checked : i.type === 'number' ? +i.value : i.value;
@@ -889,8 +906,13 @@ export class UI {
   welcome() {
     this.modal('Welcome to DARE Trade', `<div class="welcome"><div class="wlogo">DARE<span>TRADE</span></div><p class="motto">Desired Ambitions Requires Execution</p>
       <p>You've got <b>${money(this.app.account.settings.startingBalance)}</b> in paper money. Prices are live, your money is not — practice without risk.</p>
-      <ul><li><b>Trade</b> from the ticket, right-click / long-press the chart, or hotkeys.</li><li><b>Draw</b> trend lines, fibs and risk/reward tools from the left toolbar.</li><li><b>Replay</b> past price action bar-by-bar and trade it like it's live.</li><li><b>Journal</b> every closed trade and study your stats in Portfolio → Performance.</li></ul>
-      <button class="btn primary" id="wGo">Let's go</button></div>`, (b) => { $('#wGo', b).onclick = () => { this.app.state.onboarded = true; this.app.save(); this.closeModal(); if (!this.app.state.toured) setTimeout(() => this.app.tour.start(), 300); }; });
+      <p class="wq">How much trading have you done?</p>
+      <div class="modepick"><button data-wm="beginner" class="on"><b>I'm new to trading</b><small>Start simple with a step-by-step path. Every tool unlocks when you're ready.</small></button><button data-wm="pro"><b>I've traded before</b><small>Show every tool: advanced orders, order book, drawing tools, replay and layouts.</small></button></div>
+      <button class="btn primary" id="wGo">Let's go</button><p class="muted wsmall">You can switch anytime in Settings.</p></div>`, (b) => {
+      let pick = 'beginner';
+      $$('[data-wm]', b).forEach(x => x.onclick = () => { pick = x.dataset.wm; $$('[data-wm]', b).forEach(y => y.classList.toggle('on', y === x)); });
+      $('#wGo', b).onclick = () => { this.app.state.onboarded = true; this.app.state.prefs.mode = pick === 'pro' ? 'beginner' : 'pro'; this.app.mode.set(pick); if (pick === 'beginner') { this.t.bracket = true; this.renderTicket(); } this.app.save(); this.closeModal(); if (!this.app.state.toured) setTimeout(() => this.app.tour.start(), 300); };
+    });
   }
 
   // ================= replay bar =================
@@ -912,15 +934,16 @@ export class UI {
 
   // ================= misc =================
   // In-page replacement for confirm()/prompt(), which embedded pages and some installed apps block.
-  ask(msg, { input = false, value = '', ok = 'OK', danger = false } = {}) {
+  ask(msg, { input = false, value = '', ok = 'OK', danger = false, cancel = true } = {}) {
     return new Promise(resolve => {
       const d = $('#dialog');
-      d.innerHTML = `<div class="mbox"><div class="mbody"><p>${esc(msg)}</p>${input ? `<input id="dlgIn" class="big" value="${esc(value)}">` : ''}
-        <div class="dlg-btns"><button class="btn" data-no>Cancel</button><button class="btn ${danger ? 'danger' : 'primary'}" data-yes>${esc(ok)}</button></div></div></div>`;
+      const [head, ...rest] = String(msg).split('\n\n');
+      d.innerHTML = `<div class="mbox"><div class="mbody">${rest.length ? `<h4 class="dlg-h">${esc(head)}</h4><p>${esc(rest.join('\n\n'))}</p>` : `<p>${esc(msg)}</p>`}${input ? `<input id="dlgIn" class="big" value="${esc(value)}">` : ''}
+        <div class="dlg-btns">${cancel ? '<button class="btn" data-no>Cancel</button>' : ''}<button class="btn ${danger ? 'danger' : 'primary'}" data-yes>${esc(ok)}</button></div></div></div>`;
       d.classList.add('open');
       const done = (v) => { d.classList.remove('open'); d.innerHTML = ''; resolve(v); };
       $('[data-yes]', d).onclick = () => done(input ? $('#dlgIn', d).value : true);
-      $('[data-no]', d).onclick = () => done(input ? null : false);
+      const no = $('[data-no]', d); if (no) no.onclick = () => done(input ? null : false);
       d.onpointerdown = (e) => { if (e.target === d) done(input ? null : false); };
       const i = $('#dlgIn', d);
       if (i) { setTimeout(() => i.focus(), 30); i.onkeydown = (e) => { if (e.key === 'Enter') done(i.value); if (e.key === 'Escape') done(null); }; }
