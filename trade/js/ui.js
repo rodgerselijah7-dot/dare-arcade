@@ -786,7 +786,7 @@ export class UI {
   settings(sec = this.setSec || 'account') {
     const st = this.app.state, a = this.app.account, s = a.settings, pr = st.prefs;
     this.modal('Settings', `<nav class="stabs"><button data-st="account">Accounts</button><button data-st="trading" class="pro-only">Trading</button><button data-st="rules" class="pro-only">Rules & discipline</button><button data-st="display">Display</button><button data-st="data" class="pro-only">Data</button><button data-st="backup">Backup</button><button data-st="keys" class="pro-only">Shortcuts</button></nav>
-      <section class="ssec" data-sec="account"><h4>Experience</h4><div class="modepick">${[['beginner', 'Beginner', 'The essentials, a starter path, and plain-English help when market rules kick in'], ['pro', 'Pro', 'Every tool visible: advanced orders, order book, drawing tools, replay, layouts, all settings']].map(([id, n, d]) => `<button data-mode="${id}" class="${(this.app.state.prefs.mode || 'beginner') === id ? 'on' : ''}"><b>${n}</b><small>${d}</small></button>`).join('')}</div><h4>Sync across devices</h4><div id="syncBox" class="card sync"></div><h4>Accounts</h4>
+      <section class="ssec" data-sec="account"><h4>Experience</h4><div class="modepick">${[['beginner', 'Beginner', 'The essentials, a starter path, and plain-English help when market rules kick in'], ['pro', 'Pro', 'Every tool visible: advanced orders, order book, drawing tools, replay, layouts, all settings']].map(([id, n, d]) => `<button data-mode="${id}" class="${(this.app.state.prefs.mode || 'beginner') === id ? 'on' : ''}"><b>${n}</b><small>${d}</small></button>`).join('')}</div><h4>Purchases</h4><div id="purchBox" class="card purch"></div><h4>Sync across devices</h4><div id="syncBox" class="card sync"></div><h4>Accounts</h4>
       <div class="accts">${st.accounts.map(x => `<div class="acc ${x.id === a.id ? 'on' : ''}"><b>${esc(x.name)}</b><small>start ${money(x.settings.startingBalance)} · ${x.trades.length} trades</small>
         ${x.id === a.id ? '<span class="tag">active</span>' : `<button data-sw="${x.id}">Switch</button>`}<button data-rs="${x.id}">Reset</button>${st.accounts.length > 1 ? `<button data-del="${x.id}">Delete</button>` : ''}</div>`).join('')}</div>
       <div class="form inline"><label>New account name<input id="nN" placeholder="Small account challenge"></label><label>Starting balance<input id="nB" type="number" value="25000"></label><button class="btn" id="nGo">Create</button></div>
@@ -846,6 +846,7 @@ export class UI {
       $$('.stabs button', b).forEach(x => x.onclick = () => show(x.dataset.st));
       if (this.app.mode?.beginner && ['trading', 'rules', 'data', 'keys'].includes(sec)) sec = 'account';
       show(sec);
+      this.app.store.renderPurchases($('#purchBox', b));
       $$('[data-mode]', b).forEach(x => x.onclick = () => { this.app.mode.set(x.dataset.mode); this.closeModal(); this.settings('account'); });
       $$('[data-s]', b).forEach(i => i.onchange = () => { s[i.dataset.s] = i.type === 'checkbox' ? i.checked : i.tagName === 'SELECT' ? i.value : +i.value; if (i.dataset.s === 'accountType' && i.value === 'cash') { s.leverage = 1; s.allowShort = false; } this.app.save(); this.refreshAll(); this.renderTicket(); });
       $$('[data-p]', b).forEach(i => i.onchange = async () => {
@@ -911,7 +912,7 @@ export class UI {
       <button class="btn primary" id="wGo">Let's go</button><p class="muted wsmall">You can switch anytime in Settings.</p></div>`, (b) => {
       let pick = 'beginner';
       $$('[data-wm]', b).forEach(x => x.onclick = () => { pick = x.dataset.wm; $$('[data-wm]', b).forEach(y => y.classList.toggle('on', y === x)); });
-      $('#wGo', b).onclick = () => { this.app.state.onboarded = true; this.app.state.prefs.mode = pick === 'pro' ? 'beginner' : 'pro'; this.app.mode.set(pick); if (pick === 'beginner') { this.t.bracket = true; this.renderTicket(); } this.app.save(); this.closeModal(); if (!this.app.state.toured) setTimeout(() => this.app.tour.start(), 300); };
+      $('#wGo', b).onclick = () => { this.app.state.onboarded = true; this.app.state.prefs.mode = pick === 'pro' ? 'beginner' : 'pro'; this.app.mode.set(pick, true); if (pick === 'beginner') { this.t.bracket = true; this.renderTicket(); } this.app.save(); this.closeModal(); if (!this.app.state.toured) setTimeout(() => this.app.tour.start(), 300); };
     });
   }
 

@@ -22,7 +22,7 @@ export function isoWeek(d = new Date()) {
 }
 
 // grouped so the menu reads as a path: plan → learn → practice → review → connect
-const TABS = [['home', 'home', 'Home', ''], ['session', 'clipboard', 'Session plan', 'Plan & review'], ['coach', 'compass', 'Coach', 'Plan & review'], ['lessons', 'cap', 'Lessons', 'Learn'], ['setups', 'target', 'Setups', 'Learn'], ['glossary', 'book', 'Glossary', 'Learn'], ['calc', 'calc', 'Calculators', 'Learn'], ['drills', 'timer', 'Drills', 'Practice'], ['replay', 'replay', 'Replay Lab', 'Practice'], ['challenges', 'flag', 'Challenges', 'Practice'], ['classroom', 'cap', 'Classroom', 'Connect'], ['community', 'users', 'Community', 'Connect']];
+const TABS = [['home', 'home', 'Home', ''], ['courses', 'star', 'Courses', ''], ['session', 'clipboard', 'Session plan', 'Plan & review'], ['coach', 'compass', 'Coach', 'Plan & review'], ['lessons', 'cap', 'Lessons', 'Learn'], ['setups', 'target', 'Setups', 'Learn'], ['glossary', 'book', 'Glossary', 'Learn'], ['calc', 'calc', 'Calculators', 'Learn'], ['drills', 'timer', 'Drills', 'Practice'], ['replay', 'replay', 'Replay Lab', 'Practice'], ['challenges', 'flag', 'Challenges', 'Practice'], ['classroom', 'cap', 'Classroom', 'Connect'], ['community', 'users', 'Community', 'Connect']];
 
 export class Academy {
   constructor(app) {
@@ -34,7 +34,7 @@ export class Academy {
   xp(n, why) { this.L.xp += n; this.app.ui.toast(`+${n} XP · ${why}`, 'info', 1800); this.app.save(); }
 
   // Beginner mode shows the essentials; the rest of the Academy unlocks in Pro mode
-  get tabs() { return this.app.mode?.beginner ? TABS.filter(t => ['home', 'coach', 'lessons', 'glossary', 'drills', 'classroom'].includes(t[0])) : TABS; }
+  get tabs() { return this.app.mode?.beginner ? TABS.filter(t => ['home', 'courses', 'coach', 'lessons', 'glossary', 'drills', 'classroom'].includes(t[0])) : TABS; }
   open(tab = this.tab, arg) {
     const tabs = this.tabs;
     if (!tabs.some(t => t[0] === tab) && this.app.mode?.beginner && !['replay', 'session', 'setups', 'calc', 'challenges', 'community'].includes(tab)) tab = 'home';
@@ -116,6 +116,8 @@ export class Academy {
     $$('[data-lesson]', b).forEach(x => x.onclick = () => this.open('lessons', x.dataset.lesson));
   }
 
+  r_courses(b, arg) { return this.app.courses.render(b, arg); }
+
   // ---------- session plan & report card ----------
   r_session(b) {
     const a = this.acct, day = dayKey(Date.now());
@@ -147,7 +149,7 @@ export class Academy {
     $('#sSave', b).onclick = () => {
       const first = !s.plan;
       s.plan = { bias: $('#sBias', b).value, symbols: $('#sSyms', b).value, levels: $('#sLevels', b).value, setups: $$('[data-setup]:checked', b).map(x => x.dataset.setup), maxTrades: num($('#sMax', b).value), maxLoss: num($('#sLoss', b).value), rules: $('#sRules', b).value, mood: $('#sMood', b).value, t: Date.now() };
-      this.app.save(); if (first) this.xp(20, 'Session plan written'); else this.app.ui.toast('Plan updated', 'info', 1200);
+      this.app.save(); this.app.courses?.check(); if (first) this.xp(20, 'Session plan written'); else this.app.ui.toast('Plan updated', 'info', 1200);
       this.rerender();
     };
     $('#rSave', b).onclick = () => { const first = !s.review; s.review = { good: $('#rGood', b).value, bad: $('#rBad', b).value, lesson: $('#rLesson', b).value, grade: rc.grade }; this.app.save(); if (first) this.xp(20, 'Session reviewed'); else this.app.ui.toast('Review saved', 'info', 1200); };
@@ -295,7 +297,7 @@ export class Academy {
       if (isBest) this.L.drillBest[id] = { score: st.score, time };
       b.innerHTML = `<button class="back" data-back>← Drills</button><div class="card center"><h2>${D.icon} ${st.score}/10</h2><p>${time}s ${isBest ? '· <b class="up">New personal best!</b>' : `· best ${best.score}/10 in ${best.time}s`}</p>
         <p class="muted">${st.score >= 9 ? 'Locked in. Try going faster.' : st.score >= 7 ? 'Solid. A few more reps and it’s automatic.' : 'Review the lesson, then run it again.'}</p><div class="qbtns"><button class="btn primary-s" data-again>Run it again</button><button class="btn" data-back2>All drills</button></div></div>`;
-      this.xp(st.score * 5, `${D.name} drill`);
+      this.xp(st.score * 5, `${D.name} drill`); this.app.courses?.check();
       $('[data-back]', b).onclick = $('[data-back2]', b).onclick = () => this.open('drills');
       $('[data-again]', b).onclick = () => this.open('drills', id);
     };
@@ -305,6 +307,7 @@ export class Academy {
 
   // ---------- Replay Lab ----------
   r_replay(b) {
+    if (!this.app.store.isPro) { b.innerHTML = this.app.store.upsellHTML('replay'); this.app.store.bindUpsell(b); return; }
     b.innerHTML = `<h2>Replay Lab</h2><p class="muted">Trade past or simulated price action bar by bar. Plan, execute, journal — exactly like live. Results go to your separate Replay practice account.</p>
       <div class="card"><h4>Blind replay</h4><p>A random market and date with the symbol and time hidden, so you can’t lean on hindsight. Revealed when you exit.</p><button class="btn primary-s" data-blind>Start blind replay</button></div>
       <div class="card"><h4>Famous market days</h4><p class="muted">Real historical data when live data is connected (stocks need Alpaca keys); otherwise a simulated version of the same kind of day.</p>
@@ -317,12 +320,14 @@ export class Academy {
     $('[data-cur]', b).onclick = () => { this.close(); this.app.beginReplayPick(); };
   }
   startRegime(regime, label) {
+    if (!this.app.store.allow('replay')) return;
     const sec = 300, start = [24, 58, 112, 187, 340][Math.floor(Math.random() * 5)] * (0.9 + Math.random() * 0.2);
     const bars = genScenario(regime, { n: 360, sec, start, seed: Math.floor(Math.random() * 1e9) });
     this.close();
     this.app.startScenario({ bars, tf: '5m', label: label || regimeName(regime), startIdx: 90, reveal: { title: regimeName(regime), story: 'Simulated scenario. Did you recognise the condition early? Check your journal for the trades you took.' } });
   }
   async famous(f, blind = false) {
+    if (!this.app.store.allow('replay')) return;
     this.app.ui.toast(`Loading ${f.title}…`, 'info', 2000);
     const day = Math.floor(Date.parse(f.date + 'T00:00:00Z') / 1000);
     const isStock = !f.sym.includes('-');
@@ -360,6 +365,7 @@ export class Academy {
 
   // ---------- challenges ----------
   r_challenges(b) {
+    if (!this.app.store.isPro) { b.innerHTML = this.app.store.upsellHTML('challenges'); this.app.store.bindUpsell(b); return; }
     const accts = this.app.state.accounts.filter(a => a.challenge);
     const prog = (a) => {
       const c = a.challenge, def = CHALLENGES[c.type], eng = a === this.app.engine.a ? this.app.engine : null;
@@ -541,7 +547,7 @@ export class Academy {
     $('[data-share]', b)?.addEventListener('click', async () => { await this.reportAll(); this.app.ui.toast('Progress shared with your coach', 'info'); this.rerender(); });
     $('[data-create]', b).onclick = async () => {
       const n = needName(); if (!n) return; const cn = $('#crNew', b).value.trim(); if (!cn) return this.app.ui.toast('Name the class', 'warn');
-      try { const r = await this.capi({ op: 'create', name: cn, coachName: n }); coaching.push({ code: r.code, coachKey: r.coachKey, name: r.name }); this.app.save(); this.app.ui.toast(`Class created. Students join with code ${r.code}`, 'info', 8000); this.rerender(); }
+      try { const r = await this.capi({ op: 'create', name: cn, coachName: n, license: this.app.store.code }); coaching.push({ code: r.code, coachKey: r.coachKey, name: r.name }); this.app.save(); this.app.ui.toast(`Class created. Students join with code ${r.code}`, 'info', 8000); this.rerender(); }
       catch (e) { this.app.ui.toast(e.message, 'warn'); }
     };
     $$('[data-open]', b).forEach(x => x.onclick = () => this.dashboard(coaching.find(c => c.code === x.dataset.open)));
@@ -554,10 +560,19 @@ export class Academy {
     const ago = t => { if (!t) return '—'; const h = (Date.now() - t) / 36e5; return h < 1 ? 'within the hour' : h < 24 ? `${Math.round(h)}h ago` : `${Math.round(h / 24)}d ago`; };
     const top = f => { const e = Object.entries(f || {}).sort((x, y) => y[1] - x[1])[0]; return e ? `${FLAGS[e[0]]?.label || e[0]} ×${e[1]}` : '—'; };
     const rows = d.students.sort((x, y) => (y.summary?.mastery?.score || 0) - (x.summary?.mastery?.score || 0));
-    b.innerHTML = `<button class="back" data-back>← Classroom</button><h2>${esc(d.name)} <small class="muted">${rows.length} student${rows.length === 1 ? '' : 's'} · join code <b class="jcode">${esc(c.code)}</b></small></h2>
+    const seats = d.seats || 5;
+    b.innerHTML = `<button class="back" data-back>← Classroom</button><h2>${esc(d.name)} <small class="muted">${rows.length} of ${seats} student seats · join code <b class="jcode">${esc(c.code)}</b></small></h2>
+      <div class="seatbar">${rows.length >= seats - 1 || seats <= 5 ? `<span class="muted">${seats <= 5 ? 'Free classes hold up to 5 students.' : 'Almost full.'}</span>` : ''}<button class="btn sm" data-seats>${this.app.store.ents.coach?.active ? 'Change seats' : 'Add student seats'}</button>${this.app.store.ents.coach?.active ? '<button class="btn sm" data-linkplan>Apply my coach plan to this class</button>' : ''}</div>
       ${rows.length ? `<div class="card scroll"><table class="roster"><thead><tr><th>Student</th><th>${T('mastery-score', 'Mastery')}</th><th>Trades</th><th>Win %</th><th>Return</th><th>${T('expectancy', 'Exp.')}</th><th>Top mistake</th><th>Last day</th><th>Lessons</th><th>Updated</th></tr></thead><tbody>${rows.map(s => { const x = s.summary; return x ? `<tr class="click" data-sid="${esc(s.sid)}"><td><b>${esc(s.name)}</b>${s.notes ? ` <small class="muted">${s.notes} note${s.notes === 1 ? '' : 's'}</small>` : ''}</td><td><b>${x.mastery.score}</b> <small>${esc(x.mastery.level)}</small></td><td>${x.stats.trades}</td><td>${x.stats.winRate.toFixed(0)}%</td><td class="${cls(x.equity - x.start)}">${((x.equity - x.start) / x.start * 100).toFixed(2)}%</td><td class="${cls(x.stats.exp)}">${money(x.stats.exp, true)}</td><td>${esc(top(x.flags))}</td><td>${x.days[0] ? `<b class="grade g-${x.days[0].grade[0]}">${x.days[0].grade}</b>` : '—'}</td><td>${x.learning.lessons}/${x.learning.of}</td><td>${ago(x.at)}</td></tr>` : `<tr><td><b>${esc(s.name)}</b></td><td colspan="9" class="muted">Joined ${ago(s.joined)} — no progress shared yet</td></tr>`; }).join('')}</tbody></table></div>`
         : `<div class="card center"><p>No students yet.</p><p>Share the join code <b class="jcode">${esc(c.code)}</b> — students enter it in Academy → Classroom.</p></div>`}`;
     $('[data-back]', b).onclick = () => this.open('classroom');
+    const st = this.app.store;
+    $('[data-seats]', b).onclick = async () => {
+      if (st.ents.coach?.active && st.ents.manage) return st.portal();
+      const n = await this.app.ui.ask(`Coach plan\n\n$5 per student per month. How many students will you teach? (You can change this anytime.)`, { input: true, value: '10', ok: 'Continue to checkout' });
+      if (n) st.checkout('trade-coach', { seats: Math.max(1, Math.min(500, Math.floor(+n) || 10)) });
+    };
+    const lp = $('[data-linkplan]', b); if (lp) lp.onclick = async () => { try { const r = await this.capi({ op: 'link', code: c.code, coachKey: c.coachKey, license: st.code }); this.app.ui.toast(`This class now holds ${r.seats} students`, 'info'); this.dashboard(c); } catch (e) { this.app.ui.toast(e.message, 'warn'); } };
     $$('[data-sid]', b).forEach(r => r.onclick = () => this.student(c, d.students.find(s => s.sid === r.dataset.sid)));
   }
   async student(c, s) {

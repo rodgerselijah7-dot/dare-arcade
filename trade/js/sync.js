@@ -48,6 +48,9 @@ export function mergeState(local, remote) {
     sid: R.sid || L.sid, classes: byId(L.classes, R.classes, 'code'), coaching: byId(L.coaching, R.coaching, 'code'), mentorCodes: [...new Set([...(R.mentorCodes || []), ...(L.mentorCodes || [])])] };
   out.prefs = { ...local.prefs, name: local.prefs?.name || remote.prefs?.name || '' };
   if (!out.accounts.some(a => a.id === out.activeId)) out.activeId = out.accounts[0]?.id;
+  out.purchases = local.purchases?.code ? local.purchases : remote.purchases || local.purchases;
+  out.courses = JSON.parse(JSON.stringify(remote.courses || {}));
+  for (const [cid, p] of Object.entries(local.courses || {})) { const o = (out.courses[cid] ||= { lessons: {} }); Object.assign(o, { ...p, lessons: { ...(o.lessons || {}) } }); for (const [lid, x] of Object.entries(p.lessons || {})) { const y = o.lessons[lid] || {}; o.lessons[lid] = { ...y, ...x, quiz: Math.max(x.quiz || 0, y.quiz || 0), done: x.done || y.done, start: x.start || y.start }; } }
   out.onboarded = local.onboarded || remote.onboarded; out.toured = local.toured || remote.toured;
   return out;
 }

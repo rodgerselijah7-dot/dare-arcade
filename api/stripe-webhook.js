@@ -17,6 +17,12 @@ module.exports = async (req, res) => {
   }
   const s = event.data && event.data.object;
   try {
+    // DARE Trade courses, Pro and Coach seats (same Stripe account, marked kind=trade)
+    if (event.type === "checkout.session.completed" && s && s.metadata && s.metadata.source === SOURCE && s.metadata.kind === "trade") {
+      // handled by the DARE Trade function, which re-reads the session from Stripe before granting anything
+      const r = await fetch(`${SITE(req)}/api/trade?s=shop&op=hook&session_id=${encodeURIComponent(s.id)}`, { method: "POST" });
+      return res.status(r.ok ? 200 : 500).json({ received: r.ok }); // a failure makes Stripe retry
+    }
     if (event.type === "checkout.session.completed" && s && s.metadata && s.metadata.source === SOURCE) {
       const full = await stripe("GET", `checkout/sessions/${s.id}`);
       if (PAID(full)) {

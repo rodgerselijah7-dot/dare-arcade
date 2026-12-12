@@ -85,6 +85,9 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-o
           <div class="seg" id="accessSeg"><button type="button" data-v="all" aria-pressed="true">All-Access (every game)</button><button type="button" data-v="pick" aria-pressed="false">Pick games</button></div>
           <div class="games" id="games" hidden></div>
         </div>
+        <div class="field"><span class="lbl">DARE Trade (optional)</span>
+          <div class="games" id="tradeGames"><label><input type="checkbox" value="trade-all"> Everything: Pro, all courses, coach seats</label><label><input type="checkbox" value="trade-pro"> DARE Trade Pro</label><label><input type="checkbox" value="trade-courses"> All courses</label><label><input type="checkbox" value="trade-coach"> Coach plan (50 students)</label></div>
+        </div>
         <div class="field"><span class="lbl">Expires</span>
           <div class="seg" id="daysSeg"><button type="button" data-v="0" aria-pressed="true">Never</button><button type="button" data-v="7" aria-pressed="false">7 days</button><button type="button" data-v="30" aria-pressed="false">30 days</button><button type="button" data-v="90" aria-pressed="false">90 days</button><button type="button" data-v="365" aria-pressed="false">1 year</button></div>
         </div>
@@ -160,21 +163,24 @@ seg('daysSeg',v=>{days=+v});
 
 $('makeF').addEventListener('submit',async e=>{
   e.preventDefault();const label=$('label').value.trim();
-  const games=access==='all'?['all-access']:[...$('games').querySelectorAll('input:checked')].map(i=>i.value);
+  const trade=[...$('tradeGames').querySelectorAll('input:checked')].map(i=>i.value);
+  const games=[...(access==='all'?['all-access']:[...$('games').querySelectorAll('input:checked')].map(i=>i.value)),...trade];
   if(!games.length){say($('makeMsg'),'Pick at least one game.','err');return}
   $('makeBtn').disabled=true;say($('makeMsg'),'Making the code…');
   try{const d=await api({action:'create',label,games,days});last=d;showResult(d);say($('makeMsg'),'');$('label').value='';load()}
   catch(err){if(err.message!=='auth')say($('makeMsg'),err.message,'err')}
   $('makeBtn').disabled=false;
 });
-function accessText(g){return g.includes('all-access')?'All-Access':g.map(nameOf).join(', ')}
+const TRADE_NAMES={'trade-all':'DARE Trade (everything)','trade-pro':'DARE Trade Pro','trade-courses':'DARE Trade courses','trade-coach':'DARE Trade coach plan'};
+function accessText(g){const t=g.filter(x=>TRADE_NAMES[x]).map(x=>TRADE_NAMES[x]),a=g.filter(x=>!TRADE_NAMES[x]);return [...(a.includes('all-access')?['All-Access']:a.map(nameOf)),...t].join(', ')}
 function showResult(d){
   $('result').hidden=false;$('resWho').textContent=d.label+' · '+accessText(d.games)+(d.expires?' · until '+when(d.expires):' · never expires');
   $('resCode').textContent=fmt(d.code);$('resLink').textContent=linkOf(d.code);
 }
 function messageOf(d){
-  const what=d.games.includes('all-access')?'full access to every game in the DARE Arcade':'access to '+accessText(d.games)+' in the DARE Arcade';
-  return `You've got ${what}${d.expires?' until '+when(d.expires):''}. Tap to unlock: ${linkOf(d.code)}\n\nOn another phone or computer, open any game, tap "Enter unlock code" and type: ${fmt(d.code)}`;
+  const what=d.games.includes('all-access')?'full access to every game in the DARE Arcade'+(d.games.some(x=>TRADE_NAMES[x])?' plus '+d.games.filter(x=>TRADE_NAMES[x]).map(x=>TRADE_NAMES[x]).join(', '):''):'access to '+accessText(d.games);
+  const tr=d.games.some(x=>TRADE_NAMES[x])?`\n\nDARE Trade: ${location.origin}/trade/?code=${fmt(d.code)} (or enter the code in DARE Trade under Settings → Accounts → Purchases).`:'';
+  return `You've got ${what}${d.expires?' until '+when(d.expires):''}. Tap to unlock: ${linkOf(d.code)}\n\nOn another phone or computer, open any game, tap "Enter unlock code" and type: ${fmt(d.code)}${tr}`;
 }
 async function copy(t,btn){try{await navigator.clipboard.writeText(t);const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1200)}catch(e){prompt('Copy this:',t)}}
 $('result').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b||!last)return;const k=b.dataset.copy;copy(k==='msg'?messageOf(last):k==='link'?linkOf(last.code):fmt(last.code),b)});

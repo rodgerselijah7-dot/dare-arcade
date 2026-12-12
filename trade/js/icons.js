@@ -52,6 +52,8 @@ const P = {
   activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   check: '<path d="M4 12l5 5L20 6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  chevL: '<path d="M15 18l-6-6 6-6"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   ticket: '<path d="M5 12h14M13 6l6 6-6 6"/>',
 };
 export function icon(name, size = 16) {

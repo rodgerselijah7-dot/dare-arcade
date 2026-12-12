@@ -8,7 +8,7 @@
 const crypto = require("crypto");
 const { CATALOG, hasRedis, redis, readJson, clientIp, rateLimit, cleanCode, isCode, newCode, compState } = require("./_lib");
 
-const VALID = new Set(CATALOG.map(p => p.id));
+const VALID = new Set([...CATALOG.map(p => p.id), 'trade-all', 'trade-pro', 'trade-courses', 'trade-coach']); // trade-*: DARE Trade gifts
 const keyOk = given => {
   const want = process.env.ARCADE_ADMIN_KEY || "";
   if (want.length < 8 || !given) return false;
@@ -44,7 +44,7 @@ module.exports = async (req, res) => {
       if (!label) return res.status(400).json({ error: "Add a name so you know who has the code." });
       let games = [...new Set((Array.isArray(b.games) ? b.games : []).map(String).filter(g => VALID.has(g)))];
       if (!games.length) return res.status(400).json({ error: "Pick All-Access or at least one game." });
-      if (games.includes("all-access")) games = ["all-access"];
+      if (games.includes("all-access")) games = ["all-access", ...games.filter(g => g.startsWith("trade-"))];
       const days = Math.max(0, Math.min(3650, Math.floor(+b.days || 0)));
       const lic = { comp: true, label, games, created: new Date().toISOString(), expires: days ? new Date(Date.now() + days * 864e5).toISOString() : null, revoked: false };
       let code = null;

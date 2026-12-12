@@ -1,6 +1,8 @@
 // Classrooms: a coach creates a class (public join code + private coach key); students join and share
 // progress summaries; only the coach key can read the roster and summaries or leave notes.
 import { redis, hasRedis, body, sha256, randomCode } from './_redis.js';
+import { coachSeats } from './_shop.js';
+const lic = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
 const P = 'daretrade:class:';
 const clean = (s, n) => String(s ?? '').replace(/[<>]/g, '').slice(0, n).trim();
 const codeOk = c => /^[A-Z2-9]{6}$/.test(c), sidOk = s => /^[a-z0-9]{16,40}$/.test(s);
@@ -18,7 +20,7 @@ export default async function handler(req, res) {
       const name = clean(b.name, 40), coachName = clean(b.coachName, 24);
       if (!name || !coachName) return res.status(400).json({ error: 'Class name and coach name required' });
       const c = await randomCode(6), coachKey = (await randomCode(24, 'abcdefghjkmnpqrstuvwxyz23456789'));
-      await redis(['SET', P + c, JSON.stringify({ name, coachName, coachHash: await sha256('coach:' + coachKey), created: Date.now() }), 'EX', 400 * 86400]);
+      await redis(['SET', P + c, JSON.stringify({ name, coachName, coachHash: await sha256('coach:' + coachKey), created: Date.now(), owner: lic(b.license) }), 'EX', 400 * 86400]);
       return res.json({ code: c, coachKey, name });
     }
     if (!codeOk(code)) return res.status(400).json({ error: 'Class codes are 6 letters/numbers' });
@@ -26,6 +28,8 @@ export default async function handler(req, res) {
     if (op === 'join' && req.method === 'POST') {
       if (!sidOk(sid)) return res.status(400).json({ error: 'bad student id' });
       const [c] = await redis(['GET', P + code]); if (!c) return res.status(404).json({ error: 'Class not found — check the code' });
+      const [n, already] = await redis(['HLEN', P + code + ':roster'], ['HEXISTS', P + code + ':roster', sid]);
+      if (!already) { const seats = await coachSeats(JSON.parse(c).owner).catch(() => 5); if (n >= seats) return res.status(403).json({ error: `This class is full (${seats} students). Ask your coach to add seats.` }); }
       await redis(['HSET', P + code + ':roster', sid, JSON.stringify({ name: clean(b.name, 24) || 'Student', joined: Date.now() })], ['EXPIRE', P + code + ':roster', 400 * 86400]);
       const x = JSON.parse(c); return res.json({ name: x.name, coachName: x.coachName });
     }
@@ -47,12 +51,16 @@ export default async function handler(req, res) {
     const cls = await auth();
     if (cls === null) return res.status(404).json({ error: 'Class not found' });
     if (!cls) return res.status(403).json({ error: 'Coach key does not match' });
+    if (op === 'link' && req.method === 'POST') {
+      cls.owner = lic(b.license); await redis(['SET', P + code, JSON.stringify(cls), 'EX', 400 * 86400]);
+      return res.json({ ok: true, seats: await coachSeats(cls.owner) });
+    }
     if (op === 'view') {
       const [roster] = await redis(['HGETALL', P + code + ':roster']);
       const pairs = []; for (let i = 0; i < roster.length; i += 2) pairs.push([roster[i], JSON.parse(roster[i + 1])]);
       const sums = pairs.length ? await redis(...pairs.map(([id]) => ['GET', `${P}${code}:sum:${id}`])) : [];
       const counts = pairs.length ? await redis(...pairs.map(([id]) => ['LLEN', `${P}${code}:notes:${id}`])) : [];
-      return res.json({ name: cls.name, coachName: cls.coachName, students: pairs.map(([id, m], i) => ({ sid: id, ...m, summary: sums[i] ? JSON.parse(sums[i]) : null, notes: counts[i] || 0 })) });
+      return res.json({ name: cls.name, coachName: cls.coachName, seats: await coachSeats(cls.owner).catch(() => 5), students: pairs.map(([id, m], i) => ({ sid: id, ...m, summary: sums[i] ? JSON.parse(sums[i]) : null, notes: counts[i] || 0 })) });
     }
     if (op === 'note' && req.method === 'POST') {
       if (!sidOk(sid)) return res.status(400).json({ error: 'bad student id' });

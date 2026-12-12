@@ -11,6 +11,8 @@ import { Sync } from './sync.js';
 import { Tour } from './tour.js';
 import { Home } from './home.js';
 import { Mode } from './mode.js';
+import { Store } from './store.js';
+import { Courses } from './courses.js';
 
 const KEY = 'dare-trade:v1';
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -60,6 +62,8 @@ class App {
     this.tour = new Tour(this);
     this.home = new Home(this);
     this.mode = new Mode(this);
+    this.store = new Store(this);
+    this.courses = new Courses(this);
   }
 
   get account() { return this.state.accounts.find(a => a.id === this.state.activeId) || this.state.accounts[0]; }
@@ -109,7 +113,7 @@ class App {
     this.home.ready = true;
     if (/^#tour$/i.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); this.state.onboarded = true; setTimeout(() => this.tour.start(), 800); }
     else if (!this.state.onboarded) this.ui.welcome();
-    else this.home.show(); // every launch starts on the home screen; Resume returns to where you left off
+    else if (!/[?&](purchase|code)=/.test(location.search)) this.home.show(); // every launch starts on the home screen; Resume returns to where you left off
   }
 
   save() {
@@ -138,7 +142,7 @@ class App {
     }
     this.setActivePane(this.panes[0]);
   }
-  setLayout(n) { if (this.replay) this.stopReplay(); this.save(); this.state.layout = n; this.buildLayout(); this.syncSubscriptions(); this.save(); }
+  setLayout(n) { if (n > 1 && !this.store.allow('layouts')) return; if (this.replay) this.stopReplay(); this.save(); this.state.layout = n; this.buildLayout(); this.syncSubscriptions(); this.save(); }
 
   setActivePane(p) {
     if (this.activePane === p) return;
@@ -210,6 +214,7 @@ class App {
       this.ui.toast(`${replay ? '[Replay] ' : ''}${f.partial ? `Partial fill (${+d.order.filledQty.toFixed(6)} of ${+d.order.qty.toFixed(6)})` : 'Filled'}: ${f.side.toUpperCase()} ${+f.qty.toFixed(6)} ${f.symbol} @ ${f.price.toFixed(f.price < 1 ? 6 : 2)}${d.order.label ? ` · ${d.order.label}` : ''}`, f.side === 'buy' ? 'buy' : 'sell');
       this.ui.sound(f.side === 'buy' ? 880 : 660);
       if (d.closed && !replay) this.academy.reportSoon();
+      if (d.closed) setTimeout(() => this.courses.check(), 300);
       if (d.closed) {
         const t = d.closed;
         setTimeout(() => this.ui.toast(`Closed ${t.symbol} ${t.side}: ${t.pnl >= 0 ? '+' : '-'}$${Math.abs(t.pnl).toFixed(2)}`, t.pnl >= 0 ? 'buy' : 'sell'), 150);
@@ -357,6 +362,7 @@ class App {
     this.panes.forEach(p => p.refreshOverlays()); this.syncSubscriptions(); this.ui.refreshAll(); this.save();
   }
   createAccount(name, balance) {
+    if (this.state.accounts.length >= 1 && !this.store.allow('accounts')) return;
     const a = newAccount(name, { ...this.account.settings, startingBalance: +balance });
     this.state.accounts.push(a); this.switchAccount(a.id);
   }
@@ -419,7 +425,7 @@ window.dareTrade = app;
 app.start();
 
 // Auto-update: when a new version is deployed, reload into it (the home screen's Resume brings you back).
-const BUILD = '2026.12.11-2';
+const BUILD = '2026.12.11-3';
 async function checkUpdate() {
   try {
     if (document.hidden || window.dareTrade?.replay) return;

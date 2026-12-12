@@ -51,7 +51,7 @@ export class Home {
     const h = new Date().getHours();
     const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
     const name = app.state.prefs?.name;
-    const tiles = [['chart', 'chart', 'Chart', 'Trade live prices'], ['watch', 'list', 'Markets', 'Watchlist & movers'], ['lessons', 'cap', 'Lessons', 'Learn the craft'], ['drills', 'timer', 'Drills', 'Sharpen your reads'], ['replay', 'replay', 'Replay Lab', 'Trade famous days'], ['classroom', 'users', 'Classroom', 'Coach & students']];
+    const tiles = [['chart', 'chart', 'Chart', 'Trade live prices'], ['watch', 'list', 'Markets', 'Watchlist & movers'], ['courses', 'star', 'Courses', 'Learn, then practice'], ['lessons', 'cap', 'Lessons', 'Free fundamentals'], ['replay', 'replay', 'Replay Lab', 'Trade famous days'], ['classroom', 'users', 'Classroom', 'Coach & students']];
     let el = $('#home');
     if (!el) { el = document.createElement('div'); el.id = 'home'; el.className = 'home'; document.body.appendChild(el); }
     el.innerHTML = `<div class="home-in">
@@ -109,6 +109,6 @@ export class Home {
   go(id) {
     this.hide();
     if (id === 'chart' || id === 'watch') return this.app.ui.setView(id);
-    if (id === 'replay' || id === 'classroom' || id === 'lessons' || id === 'drills') { this.app.ui.setView('academy'); this.app.academy.open(id); }
+    if (['replay', 'classroom', 'lessons', 'drills', 'courses'].includes(id)) { this.app.ui.setView('academy'); this.app.academy.open(id); }
   }
 }

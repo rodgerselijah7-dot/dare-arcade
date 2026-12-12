@@ -37,7 +37,7 @@ export class Mode {
     }
   }
 
-  set(mode) {
+  set(mode, quiet) {
     if (this.P.mode === mode) return;
     this.P.mode = mode;
     if (mode === 'beginner' && this.app.ui?.t) this.app.ui.t.bracket = true;
@@ -46,7 +46,7 @@ export class Mode {
     this.app.ui.renderTicket?.(); this.app.ui.refreshAll?.(); this.app.academy?.rerender?.();
     if (this.app.home?.isOpen) this.app.home.show();
     setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
-    this.app.ui.toast(mode === 'pro' ? 'Pro mode on: every tool is visible' : 'Beginner mode on: the essentials, with guidance', 'info');
+    if (!quiet) this.app.ui.toast(mode === 'pro' ? 'Pro mode on: every tool is visible' : 'Beginner mode on: the essentials, with guidance', 'info');
   }
 
   // ---------- starter path ----------
