@@ -164,7 +164,7 @@ export default async function handler(req, res) {
       const meta = { source: 'dare-arcade', kind: 'trade', item, code: isCode(code) ? code : '' };
       const common = {
         allow_promotion_codes: true, billing_address_collection: 'auto', automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === 'true' },
-        custom_text: { submit: { message: `Educational paper-trading content, not investment advice. Terms and refunds: ${site}/trade/terms.html` } },
+        custom_text: { submit: { message: `All sales are final and non-refundable. Educational paper-trading content, not investment advice. Terms: ${site}/trade/terms.html` } },
         success_url: `${site}/trade/?purchase={CHECKOUT_SESSION_ID}`, cancel_url: `${site}/trade/?purchase=cancelled`, metadata: meta,
       };
       const desc = 'Educational practice content. Not investment advice. No guarantee of trading results.';
