@@ -69,6 +69,7 @@ export class Home {
       <div class="home-tiles">${tiles.map(([id, ic, n, d]) => `<button data-go="${id}"><i>${icon(ic, 20)}</i><b>${n}</b><small>${d}</small></button>`).join('')}</div>
       <p class="home-foot"><button class="linkish" data-mode>${app.mode.beginner ? 'Beginner mode · Show every tool (Pro mode)' : 'Pro mode · Switch to Beginner mode'}</button></p>
       <p class="home-foot">Practice only — paper money, real market prices. Nothing here is investment advice.</p>
+      <p class="home-foot credit">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™ · Copyright (c) 2026 TradingView, Inc.</p>
     </div>`;
     el.querySelector('[data-resume]').onclick = () => this.resume();
     el.querySelector('[data-tour]').onclick = () => this.tour();

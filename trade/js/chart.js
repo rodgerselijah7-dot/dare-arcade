@@ -83,7 +83,7 @@ export class ChartPane {
     const grid = dark ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.06)';
     return {
       autoSize: true,
-      layout: { background: { color: 'transparent' }, textColor: dark ? '#9a9ca5' : '#444', fontFamily: 'Inter, system-ui, sans-serif', attributionLogo: true },
+      layout: { background: { color: 'transparent' }, textColor: dark ? '#9a9ca5' : '#444', fontFamily: 'Inter, system-ui, sans-serif', attributionLogo: false },
       grid: { vertLines: { color: grid }, horzLines: { color: grid } },
       crosshair: { mode: CrosshairMode.Normal },
       rightPriceScale: { borderColor: dark ? '#26272c' : '#ddd', scaleMargins: { top: 0.08, bottom: 0.22 } },

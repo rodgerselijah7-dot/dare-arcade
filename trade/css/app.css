@@ -665,3 +665,5 @@ body.beginner #main { --tools-w: 0px; }
 }
 @media (min-width: 901px) and (max-width: 1200px) { body.beginner #main { grid-template-columns: 0 1fr 290px; } }
 #sessBtn { display: none !important; }
+.home-foot.credit { font-size: 10px; opacity: .7; margin-top: -8px; }
+.home-foot.credit a { color: inherit; text-decoration: underline; }
