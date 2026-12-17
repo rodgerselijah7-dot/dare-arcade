@@ -56,33 +56,50 @@ const SIZES = [150, 96, 76, 56, 34];
 function measure(str, size) { const a = assets(); let w = 0; for (const ch of str) { const g = a[`f${size}:${ch}`] || a[`f${size}: `]; w += g.w + Math.round(size * .02); } return w; }
 // Draws one line of text; steps down a font size until it fits maxW. Returns the size used.
 function text(c, str, x, y, size, col, maxW, spacing = 0) {
-  str = String(str).toUpperCase().replace(/[^A-Z0-9 .,!?'\-:$%&#+/()’–·]/g, "");
+  str = clean(str);
   let i = SIZES.indexOf(size);
-  while (maxW && i < SIZES.length - 1 && measure(str, SIZES[i]) + spacing * str.length > maxW) i++;
+  const wide = (t, k) => measure(t, SIZES[k]) + spacing * t.length > maxW;
+  while (maxW && i < SIZES.length - 1 && wide(str, i)) i++;
+  // still too wide at the smallest size: cut it at a word and end with "..." so nothing runs off the card
+  if (maxW && wide(str, i)) { c.trimmed = true; let t = str; while (t.length > 1 && wide(t + "...", i)) t = t.slice(0, -1); str = (t.replace(/\s+\S*$/, "") || t).trim() + "..."; }
   const s = SIZES[i], a = assets();
   for (const ch of str) { const g = a[`f${s}:${ch}`] || a[`f${s}: `]; c.sprite(`f${s}:${ch}`, x, y, { color: col }); x += g.w + Math.round(s * .02) + spacing; }
   return s;
 }
 const CREAM = [246, 239, 224], GOLD = [232, 196, 106], MUTED = [190, 178, 154];
+// Words on the card, reduced to the letters the card font has (accents dropped, so José prints as JOSE)
+const clean = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9 .,!?'\-:$%&#+/()’–·]/g, "").replace(/\s+/g, " ").trim();
+function wrap(str, size, mw) {   // greedy word wrap: lines that each fit mw at this size
+  const out = []; let line = "";
+  for (const w of clean(str).split(" ")) { const t = line ? line + " " + w : w; if (!line || measure(t, size) <= mw) line = t; else { out.push(line); line = w; } }
+  if (line) out.push(line);
+  return out;
+}
+// The right half of every card: eyebrow, title (wrapped, as big as fits), up to two detail lines, and the Tap to Play pill.
+// Everything sits between y=190 and the pill at y=500, so nothing overlaps or runs off the card.
 function rightSide(c, game, title, sub, extra) {
-  const x = 620, mw = 540;
+  const x = 620, mw = 540, top = 192, bottom = 484;
   c.rect(x, 150, 10, 10, GOLD); text(c, "DARE ARCADE", x + 24, 138, 34, GOLD, 0, 6);
-  const t1 = title[0], t2 = title[1];
-  let y = 196;
-  // both title lines share one size: the biggest that fits the longer line
-  const clean = t => String(t || "").toUpperCase();
-  let si = 1; while (si < SIZES.length - 1 && Math.max(measure(clean(t1), SIZES[si]), t2 ? measure(clean(t2), SIZES[si]) : 0) > mw) si++;
-  const sz = SIZES[si];
-  text(c, t1, x, y, sz, CREAM); y += sz;
-  if (t2) { text(c, t2, x, y, sz, CREAM); y += sz; }
-  y += 10;
-  if (sub) { text(c, sub, x, y, 34, MUTED, mw); y += 50; }
-  if (extra) { text(c, extra, x, y, 34, MUTED, mw); y += 50; }
+  const parts = title.filter(Boolean);
+  let sz = 56, lines = null, details = [sub, extra].filter(Boolean);
+  for (const s of [96, 76, 56]) {
+    const L = parts.flatMap(p => wrap(p, s, mw));
+    if (L.some(l => measure(l, s) > mw)) continue;   // one word wider than the card at this size
+    if (L.length * s + 12 + details.length * 46 <= bottom - top) { sz = s; lines = L; break; }
+  }
+  if (!lines) {   // very long names: smallest title size, at most four lines, one detail line
+    lines = parts.flatMap(p => wrap(p, 56, mw)); details = details.slice(0, 1);
+    if (lines.length > 4) { lines = lines.slice(0, 4); lines[3] += " ..."; c.trimmed = true; }
+  }
+  let y = top;
+  for (const l of lines) { text(c, l, x, y, sz, CREAM, mw); y += sz; }
+  y += 12;
+  for (const d of details) { if (y + 34 > bottom) break; text(c, d, x, y, 34, MUTED, mw); y += 46; }
   // pill
   const label = "TAP TO PLAY", pw = measure(label, 34) + 60 + 3 * label.length;
-  c.rect(x, 488, pw, 60, [214, 170, 84]); c.rect(x, 488, pw, 30, [242, 210, 126], .5);
-  text(c, label, x + 30, 499, 34, [26, 18, 6], 0, 3);
-  text(c, GAMES[game] ? GAMES[game].n : "", x + pw + 24, 499, 34, [150, 140, 122], 380);
+  c.rect(x, 500, pw, 60, [214, 170, 84]); c.rect(x, 500, pw, 30, [242, 210, 126], .5);
+  text(c, label, x + 30, 511, 34, [26, 18, 6], 0, 3);
+  text(c, GAMES[game] ? GAMES[game].n : "", x + pw + 24, 511, 34, [150, 140, 122], W - 50 - (x + pw + 24));
 }
 function iconLeft(c, game) {
   c.sprite("i:" + game, 120, 150);
@@ -194,7 +211,7 @@ async function matchCard(id) {
   }
   let title;
   const last = nick(m.lastMover);
-  if (m.over) title = m.winner === "draw" ? ["IT’S A DRAW"] : m.winTeam && m.winTeam.length > 1 ? [m.winTeam.map(nick).join(" & ").slice(0, 22), "WON"] : [`${nick(m.winner) || "THEY"} WON`, "REMATCH?"];
+  if (m.over) title = m.winner === "draw" ? ["IT’S A DRAW"] : m.winTeam && m.winTeam.length > 1 ? [m.winTeam.map(nick).filter(Boolean).join(" & ") || "THEY", "WON"] : [`${nick(m.winner) || "THEY"} WON`, "REMATCH?"];
   else if (!m.moves) title = [`${nick(host) || "A FRIEND"} STARTED`, "A MATCH"];
   else if (m.players.length < 2) title = [`${last || "A FRIEND"} MOVED`, "YOU’RE UP"];
   else { const t = nick(m.turn); title = [`${last || "YOUR FRIEND"} MOVED`, t ? `${t}’S TURN` : "YOUR TURN"]; }
@@ -223,6 +240,7 @@ module.exports = async (req, res) => {
   } catch (e) { c = null; }
   if (!c) { res.statusCode = 302; res.setHeader("Location", "/icons/og.png"); return res.end(); }
   res.setHeader("Content-Type", "image/png");
+  if (c.trimmed) res.setHeader("X-Card-Fit", "trimmed");
   res.setHeader("Cache-Control", cache);
   res.end(png(c.px));
 };

@@ -11,6 +11,10 @@ const GAMES = require("./_games");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const cleanNick = s => String(s || "").replace(/[^\p{L}\p{N} ._'-]/gu, "").trim().slice(0, 14);
 const fmt = n => Number(n).toLocaleString("en-US");
+// Text-message previews show the title on about two short lines, so titles stay within TITLE_MAX characters:
+// the first version that fits wins, and the last one is cut at a word if nothing fits.
+const TITLE_MAX = 46;
+const fit = list => { for (const t of list) if (t.length <= TITLE_MAX) return t; const t = list[list.length - 1]; return t.slice(0, TITLE_MAX - 1).replace(/\s+\S*$/, "") + "…"; };
 
 module.exports = (req, res) => {
   const q = new URL(req.url, "http://x").searchParams;
@@ -24,22 +28,22 @@ module.exports = (req, res) => {
   let to = `/${g}/`, title = `${game.n} — DARE Arcade`, desc = game.t;
   if (t === "j" && /^[A-HJ-NP-Z2-9]{4}$/.test(v.toUpperCase())) {
     to += `?join=${v.toUpperCase()}`;
-    title = `${who} challenged you to ${game.n}`;
-    desc = `Tap to join the match now. Match code ${v.toUpperCase()}. Free in the DARE Arcade, no app to download.`;
+    title = fit([`${who} challenged you to ${game.n}`, `${who} challenged you`]);
+    desc = `Tap to join match ${v.toUpperCase()}. Free, no app to download.`;
   } else if (t === "m" && /^[A-HJ-NP-Z2-9]{6}$/.test(v.toUpperCase())) {
     to += `?turn=${v.toUpperCase()}`;
     const k = parseInt(q.get("k") || "0", 10) || 0;
-    title = k > 0 ? `${who} made a move in ${game.n}. Your turn.` : `${who} started a ${game.n} match with you`;
-    desc = `Tap to see the board and take your turn whenever you're ready. Free in the DARE Arcade, no app to download.`;
+    title = k > 0 ? fit([`${who} moved. Your turn in ${game.n}`, `${who} moved. Your turn.`]) : fit([`${who} started a ${game.n} match`, `${who} started a match with you`]);
+    desc = `Take your turn whenever you're ready. Free, no app to download.`;
   } else if (t === "b" && /^-?\d{1,9}(\.\d{1,2})?$/.test(v)) {
     const label = String(q.get("l") || "").replace(/[^\p{L}\p{N} %.:'-]/gu, "").slice(0, 16);
     const shown = label === "time" ? v + "s" : fmt(v) + (label ? " " + label : "");
     to += `?beat=${encodeURIComponent(v)}` + (nick ? `&from=${encodeURIComponent(nick)}` : "") + (label ? `&lbl=${encodeURIComponent(label)}` : "");
-    title = `${who} scored ${shown} in ${game.n}. Can you beat it?`;
+    title = fit([`${who} scored ${shown} in ${game.n}. Beat it?`, `${who} scored ${shown}. Beat it?`, `Beat ${shown} in ${game.n}`, `Can you beat ${shown}?`]);
     desc = game.t;
   }
   // live picture for matches, challenges and scores; the game's card otherwise
-  let img = `${origin}/og/${g}.jpg?v=1`;
+  let img = `${origin}/og/${g}.jpg?v=2`;
   if (t === "m" && to.includes("?turn=")) img = `${origin}/api/card?m=${v.toUpperCase()}&k=${encodeURIComponent(String(q.get("k") || "0").slice(0, 8))}`;
   else if (t === "j" && to.includes("?join=")) img = `${origin}/api/card?g=${g}&j=${v.toUpperCase()}&n=${encodeURIComponent(nick)}`;
   else if (t === "b" && to.includes("?beat=")) img = `${origin}/api/card?g=${g}&b=${encodeURIComponent(v)}&n=${encodeURIComponent(nick)}&l=${encodeURIComponent(String(q.get("l") || "").slice(0, 16))}`;
