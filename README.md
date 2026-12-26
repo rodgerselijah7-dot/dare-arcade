@@ -309,6 +309,9 @@ Every push to `main` redeploys automatically.
 - Day and night follow each visitor's own clock, like Thanksgiving: a sunny snowy day with a winter-blue sky, sun and clouds; from 5 pm it fades over about 90 minutes through a pink winter sunset into the Christmas night (northern lights, moon, glowing windows); from 6:45 am it fades back to day. Window, roof and tree lights glow brighter at night. Preview with `&tod=day`, `&tod=dusk`, `&tod=night` or `&hour=17.5`.
 - Built on the Thanksgiving enter page (`html.thanksgiving.xmas`); the scene is `christmas.js`. Preview with `/?season=christmas` (add `&xday=24` for a given day).
 
+**New Year's (Dec 26 – Jan 2).** Fireworks over a midnight skyline mirrored in the river, champagne bubbles and gold/silver confetti; Enter pops a cork and fires a volley. The chip counts down the days to the new year, ticks live to midnight on New Year's Eve (visitor's clock), then reads HAPPY NEW YEAR on Jan 1–2 (a heavier finale show).
+- Built on the Thanksgiving enter page (`html.thanksgiving.ny`, plus `ny-day` on Jan 1–2); the scene is `newyear.js`. Preview with `/?season=newyear` (add `&nyday=31` or `&nyday=1`).
+
 ## Sharing, challenges and take-your-turn matches
 
 `dare-social.js` loads on every game page and the lobby.

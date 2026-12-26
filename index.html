@@ -30,24 +30,29 @@ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)docume
 <script>
 // Seasonal enter page (Central time): Halloween all of October; Thanksgiving from November 1 through Thanksgiving Day
 // (the fourth Thursday); Black Friday from the next day through Cyber Monday (it turns electric blue on Monday);
-// Christmas from then through December 26.
-// ?season=halloween, thanksgiving, blackfriday, cybermonday or christmas previews one, ?season=off hides them.
+// Christmas from then through December 25; New Year's from December 26 through January 2 (a live countdown on
+// New Year's Eve, then the finale on New Year's Day).
+// ?season=halloween, thanksgiving, blackfriday, cybermonday, christmas or newyear previews one (&nyday=31 for
+// New Year's Eve, &nyday=1 for New Year's Day), ?season=off hides them.
 (function(){var q=location.search,d=document.documentElement,mo=0,day=0,yr=0;
   try{var p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date());
     p.forEach(function(x){if(x.type==='month')mo=+x.value;if(x.type==='day')day=+x.value;if(x.type==='year')yr=+x.value})}catch(e){}
   var tday=yr?1+((4-new Date(Date.UTC(yr,10,1)).getUTCDay()+7)%7)+21:26;   // fourth Thursday of November
-  var after=mo===11?day-tday:mo===12?day+30-tday:-9;   // days after Thanksgiving
-  var season=mo===10?'halloween':mo===11&&day<=tday?'thanksgiving':after>=1&&after<=4?'blackfriday':mo===12&&day<=26?'christmas':'';
+  var rmo=mo,after=mo===11?day-tday:mo===12?day+30-tday:-9;   // days after Thanksgiving
+  var season=mo===10?'halloween':mo===11&&day<=tday?'thanksgiving':after>=1&&after<=4?'blackfriday':mo===12&&day<=25?'christmas':(mo===12&&day>=26)||(mo===1&&day<=2)?'newyear':'';
   if(/[?&]season=halloween\b/.test(q)){season='halloween';if(mo!==10)day=24}
   if(/[?&]season=thanksgiving\b/.test(q)){season='thanksgiving';if(mo!==11||day>tday)day=Math.min(tday-6,20)}
   if(/[?&]season=(blackfriday|cybermonday)\b/.test(q)){season='blackfriday';after=/cybermonday/.test(q)?4:(+(q.match(/[?&]bfday=(\d)/)||[])[1]||1)}
-  if(/[?&]season=christmas\b/.test(q)){season='christmas';var xq=+(q.match(/[?&]xday=(\d+)/)||[])[1];if(xq)day=xq;else if(mo!==12||day>26)day=12}
+  if(/[?&]season=christmas\b/.test(q)){season='christmas';var xq=+(q.match(/[?&]xday=(\d+)/)||[])[1];if(xq)day=xq;else if(mo!==12||day>25)day=12}
+  if(/[?&]season=newyear\b/.test(q)){season='newyear';var nq=+(q.match(/[?&]nyday=(\d+)/)||[])[1];if(nq){if(nq<=2){mo=1;day=nq}else{mo=12;day=nq}}else if(!((mo===12&&day>=26)||(mo===1&&day<=2))){mo=12;day=28}}
   if(/[?&]season=off\b/.test(q))season='';
   // Christmas is built on the Thanksgiving enter page too, with its own look and scene
   if(season==='christmas'){d.classList.add('thanksgiving','xmas');d.dataset.xmasDay=day;
     // after dark (the visitor's own clock) Christmas is a night scene; by day it's sunny snow
     var xt=(q.match(/[?&]tod=(\w+)/)||[])[1],xh=parseFloat((q.match(/[?&]hour=([\d.]+)/)||[])[1]),xd=new Date(),xhh=isFinite(xh)?xh%24:xd.getHours()+xd.getMinutes()/60;
     if(xt?xt==='night':(xhh>=17.75||xhh<7.5))d.classList.add('xm-night')}
+  // New Year's is built on the Thanksgiving enter page too: fireworks over the skyline; New Year's Day is the finale
+  if(season==='newyear'){d.classList.add('thanksgiving','ny');d.dataset.nyMo=mo;d.dataset.nyDay=day;d.dataset.nyYear=(yr||2026)+(rmo===1?0:1);if(mo===1)d.classList.add('ny-day')}
   // Black Friday is built on the Thanksgiving enter page (same effects), with its own look and scene
   if(season==='blackfriday'){d.classList.add('thanksgiving','bf');d.dataset.bfDay=after;if(after===4)d.classList.add('bf-cyber')}
   if(season==='halloween'){d.classList.add('halloween');d.dataset.hwLeft=Math.max(0,31-(day||31))}
@@ -594,6 +599,40 @@ html.bf .enter:hover,html.bf .enter:focus-visible{background:linear-gradient(180
 html.bf.gated .hs-card{background:linear-gradient(180deg,rgba(26,22,18,.94),rgba(6,5,4,.96));color:#f3ead9;border-top:1px solid rgba(242,193,78,.5)}
 html.bf.gated .hs h2{color:#fff8e6}
 
+/* ===== New Year's (built on the Thanksgiving enter page): midnight skyline, fireworks, champagne gold and silver ===== */
+html.ny{--ny-gold:#F6D27A;--ny-champ:#f4e8d0;--ny-red:#ff4a4a}
+html.ny.gated{background:#04051a}
+html.ny .gate{background:radial-gradient(120% 70% at 50% 80%,#3a1f45 0%,#1a1238 34%,#070a22 64%,#02030c 100%)}
+html.ny .g-top{color:var(--ny-champ);text-shadow:0 1px 8px rgba(0,0,10,.8)}
+html.ny .g-top b::before{background:var(--ny-gold);box-shadow:0 0 10px var(--ny-gold),0 0 2px #fff}
+html.ny #hwCount{color:var(--ny-gold);background:rgba(10,10,30,.55);border-color:rgba(246,210,122,.42);font-variant-numeric:tabular-nums}
+html.ny #hwCount::before{background:linear-gradient(135deg,#fff4cc,#d9a63a);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l2.6 7.4L22 11l-7.4 2.6L12 21l-2.6-7.4L2 11l7.4-2.6z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l2.6 7.4L22 11l-7.4 2.6L12 21l-2.6-7.4L2 11l7.4-2.6z'/%3E%3C/svg%3E") center/contain no-repeat}
+html.ny .g-pre{color:var(--ny-champ);text-shadow:0 1px 10px rgba(0,0,10,.85)}
+html.ny .tg-ed{color:var(--ny-gold)}
+html.ny .tg-ed::before,html.ny .tg-ed::after{background:linear-gradient(90deg,transparent,rgba(246,210,122,.95))}
+html.ny .g-title>span:first-child .ch{background-image:linear-gradient(176deg,#ffffff 0%,#f3f4fb 30%,#b5b9cc 52%,#f8f8ff 70%,#8f93a8 100%)}
+html.ny .g-title>span+span .ch{background-image:linear-gradient(100deg,transparent 42%,rgba(255,252,236,.95) 50%,transparent 58%),linear-gradient(180deg,#fff9e0 0%,#ffe6a0 26%,#f2c25a 56%,#b98422 84%,#7a5208 100%)}
+html.ny .g-title{filter:drop-shadow(0 4px 18px rgba(0,0,10,.8))}
+html.ny .g-title>span:first-child .ch{filter:drop-shadow(0 2px 0 rgba(10,12,40,.9)) drop-shadow(0 10px 22px rgba(0,0,12,.6)) drop-shadow(0 0 26px rgba(200,210,255,.18))}
+html.ny .g-title>span+span .ch{filter:drop-shadow(0 2px 0 rgba(40,24,4,.85)) drop-shadow(0 0 12px rgba(255,200,90,.45)) drop-shadow(0 0 30px rgba(255,180,60,.25))}
+html.ny .hw-snd{color:var(--ny-champ);background:linear-gradient(180deg,rgba(26,24,60,.6),rgba(8,8,26,.6));border-color:rgba(246,210,122,.38)}
+html.ny .hw-snd:hover{border-color:rgba(246,210,122,.7)}
+html.ny .hw-snd[aria-pressed="true"]{border-color:rgba(246,210,122,.85);box-shadow:0 0 14px rgba(246,210,122,.45)}
+html.ny .hw-snd .eq i{background:linear-gradient(180deg,#fff4cc,#d9a63a)}
+html.ny .g-sub{color:#f5eedf;text-shadow:0 1px 12px rgba(0,0,10,.9)}
+html.ny .g-hint{color:var(--ny-gold);text-shadow:0 1px 3px rgba(0,0,10,.9),0 0 14px rgba(246,210,122,.4);letter-spacing:.22em}
+html.ny .g-foot{color:#d8d0e6;text-shadow:0 1px 8px #000}
+html.ny .g-foot::before,html.ny .g-foot::after{background:linear-gradient(90deg,transparent,#d8d0e6)}
+@media (max-width:480px){html.ny .g-foot::before,html.ny .g-foot::after{display:none}}
+html.ny .tg-leaf{display:none}
+html.ny .enter{background:linear-gradient(180deg,#fffaf0 0%,#ffe7a6 32%,#f2c25a 68%,#b98422 100%);color:#1a1000;
+  box-shadow:0 0 0 1px rgba(255,240,200,.65) inset,0 10px 30px rgba(242,194,90,.35),0 0 60px rgba(242,194,90,.2)}
+html.ny .enter:hover,html.ny .enter:focus-visible{background:linear-gradient(180deg,#ffffff 0%,#fff0bf 32%,#f6cf6e 68%,#c8922a 100%);color:#1a1000}
+html.ny.gated .hs-card{background:linear-gradient(180deg,rgba(16,14,40,.94),rgba(4,4,16,.96));color:#f5eedf;border-top:1px solid rgba(246,210,122,.5)}
+html.ny.gated .hs h2{color:#fffaf0}
+
 
 /* ===== Christmas (built on the Thanksgiving enter page): snowy night, icy white and candy red, gold trim ===== */
 html.xmas{--xm-gold:#F4CB62;--xm-red:#E0202E;--xm-snow:#EEF5FF}
@@ -1006,7 +1045,19 @@ html.standalone .fs-link,html.standalone .tip{display:none}
       set('.tg-ed','CHRISTMAS EDITION');
       set('.g-sub .tg-only','Every game is free to start. Unwrap one '+(html.classList.contains('xm-night')?'tonight.':'today.'));
       set('.g-hint .tg-only','UNWRAP THE ARCADE');}
-    if(TG&&!BF&&!XM){const n=+html.dataset.tgLeft||0;if(c)c.textContent=n===0?'HAPPY THANKSGIVING':n===1?'1 DAY TO THANKSGIVING':n+' DAYS TO THANKSGIVING';}
+    const NY=html.classList.contains('ny');
+    if(NY){const yrN=+html.dataset.nyYear||2027,mo=+html.dataset.nyMo,dd=+html.dataset.nyDay,set=(sel,t)=>{const e=document.querySelector(sel);if(e)e.textContent=t};
+      set('.tg-ed',"NEW YEAR'S EDITION");
+      set('.g-sub .tg-only',html.classList.contains('ny-day')?'Every game is free to start. New year, new high score.':'Every game is free to start. Ring it in with a high score.');
+      set('.g-hint .tg-only',html.classList.contains('ny-day')?'HAPPY NEW YEAR':'THE COUNTDOWN IS ON');
+      const pad=n=>String(n).padStart(2,'0');
+      if(c){if(mo===1)c.textContent='HAPPY NEW YEAR '+yrN;
+        else if(dd<31){const n=31-dd+1;c.textContent=n===1?'1 DAY TO '+yrN:n+' DAYS TO '+yrN}
+        else{ // New Year's Eve: a live countdown to midnight on the visitor's own clock
+          const tick=()=>{if(!c.isConnected)return;const now=new Date(),mid=new Date(now.getFullYear()+(now.getMonth()===11?1:0),0,1),ms=mid-now;
+            if(ms<=0||now.getMonth()===0){c.textContent='HAPPY NEW YEAR '+yrN;html.classList.add('ny-day');set('.g-hint .tg-only','HAPPY NEW YEAR');return}
+            const s=Math.floor(ms/1000);if(s>=86400){const n=Math.ceil(s/86400);c.textContent=(n===1?'1 DAY':n+' DAYS')+' TO '+yrN;setTimeout(tick,60000);return}c.textContent=pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)+' TO '+yrN;setTimeout(tick,1000-ms%1000+5)};tick()}}}
+    if(TG&&!BF&&!XM&&!NY){const n=+html.dataset.tgLeft||0;if(c)c.textContent=n===0?'HAPPY THANKSGIVING':n===1?'1 DAY TO THANKSGIVING':n+' DAYS TO THANKSGIVING';}
     if(BF){const n=+html.dataset.bfDay||1,cy=n===4,set=(sel,t)=>{const e=document.querySelector(sel);if(e)e.textContent=t};
       if(c)c.textContent=n===1?'BLACK FRIDAY':cy?'CYBER MONDAY':(4-n)===1?'1 DAY TO CYBER MONDAY':(4-n)+' DAYS TO CYBER MONDAY';
       set('.tg-ed',cy?'CYBER MONDAY EDITION':'BLACK FRIDAY EDITION');
@@ -1017,7 +1068,7 @@ html.standalone .fs-link,html.standalone .tip{display:none}
       [...t].forEach((ch,i)=>{const l=document.createElement('span');l.className='ch';l.setAttribute('aria-hidden','true');l.textContent=ch;l.style.setProperty('--i',i+wi*4);w.appendChild(l)})});
     const add=src=>{const sc=document.createElement('script');sc.src=src;document.body.appendChild(sc)};
     if(HW){add('/halloween.js?v=12');add('/halloween-spider.js?v=2');}
-    if(TG)add(html.classList.contains('xmas')?'/christmas.js?v=8':html.classList.contains('bf')?'/blackfriday.js?v=2':/[?&]scene=table\b/.test(location.search)?'/thanksgiving-table.js?v=3':'/thanksgiving.js?v=9');}
+    if(TG)add(html.classList.contains('ny')?'/newyear.js?v=1':html.classList.contains('xmas')?'/christmas.js?v=8':html.classList.contains('bf')?'/blackfriday.js?v=2':/[?&]scene=table\b/.test(location.search)?'/thanksgiving-table.js?v=3':'/thanksgiving.js?v=9');}
   // Enter gate
   const gate=document.getElementById('gate'),btn=document.getElementById('enterBtn');
 
