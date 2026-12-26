@@ -25,7 +25,7 @@
     D = Math.min(QMAX, window.devicePixelRatio || 1);
     cv.width = Math.round(W * D); cv.height = Math.round(H * D);
     sd = 2027;
-    const wide = W > 700, yH = Math.round(H * (H > W * 1.15 ? .9 : .88));
+    const wide = W > 700, yH = Math.round(H * (H > W * 1.15 ? .87 : .83));
     L = { yH, wide };
 
     // sky: deep midnight blue easing to violet at the horizon, with stars
@@ -216,6 +216,7 @@
     // the West 7th tied arches, in front of downtown, strung with lights; trail lights along the riverbank
     L.blights = [];
     const deck = yH - 2, b0 = X(wide ? .27 : .3), b1 = X(wide ? .8 : 1.03), nA = Math.max(2, Math.round((b1 - b0) / (wide ? 190 : 110))), aw = (b1 - b0) / nA, ah = aw * .22;
+    L.bridge = [b0, b1];
     s.fillStyle = "#020107"; s.fillRect(b0, deck - 3, b1 - b0, 5);
     s.strokeStyle = "#020107";
     for (let i = 0; i < nA; i++) { const ax = b0 + i * aw;
@@ -237,11 +238,12 @@
 
     // the river: dark water under the skyline (the live sky is mirrored into it each frame)
     const wt = mk(W * D, H * D), w = wt.getContext("2d"); w.scale(D, D);
-    const wg = w.createLinearGradient(0, yH, 0, H); wg.addColorStop(0, "rgba(8,6,22,.55)"); wg.addColorStop(.35, "rgba(3,3,12,.82)"); wg.addColorStop(1, "rgba(0,0,4,.97)");
+    const wg = w.createLinearGradient(0, yH, 0, H); wg.addColorStop(0, "rgba(10,18,48,.42)"); wg.addColorStop(.4, "rgba(5,9,28,.7)"); wg.addColorStop(1, "rgba(1,2,10,.92)");
     w.fillStyle = wg; w.fillRect(0, yH, W, H - yH);
-    // ripples
-    for (let i = 0; i < 70; i++) { const y = yH + Math.pow(rnd(), 1.6) * (H - yH), len = 20 + rnd() * (wide ? 140 : 80);
-      w.fillStyle = `rgba(255,220,170,${.03 + rnd() * .06})`; w.fillRect(rnd() * W - len / 2, y, len, 1); }
+    // the Trinity's current: ripples that drift downstream (left to right), longer and faster the nearer they are
+    L.ripples = [];
+    for (let i = 0, n = wide ? 260 : 140; i < n; i++) { const k = Math.pow(rnd(), .8), y = yH + 3 + k * (H - yH - 3);
+      L.ripples.push({ x: rnd() * W, y, k, len: (10 + rnd() * 46) * (.35 + k * 1.7), sp: (16 + rnd() * 22) * (.35 + k * 1.3), a: .14 + rnd() * .26, p: rnd() * 6.3, blue: rnd() < .55 }); }
     const hl = w.createLinearGradient(0, 0, W, 0); hl.addColorStop(0, "rgba(255,200,140,0)"); hl.addColorStop(.5, "rgba(255,200,140,.4)"); hl.addColorStop(1, "rgba(255,200,140,0)");
     w.fillStyle = hl; w.fillRect(0, yH, W, 1);
     L.water = wt;
@@ -252,6 +254,8 @@
     rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(.25, "rgba(255,255,255,.55)"); rg.addColorStop(1, "rgba(255,255,255,0)");
     gg.fillStyle = rg; gg.fillRect(0, 0, 64, 64); L.glow = gs;
     // tinted glow sprites per palette colour (cheap to draw thousands of times)
+    { const c = mk(32, 32), x = c.getContext("2d"), q = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+      q.addColorStop(0, "rgba(235,248,255,1)"); q.addColorStop(.2, "rgba(70,160,255,.95)"); q.addColorStop(.55, "rgba(30,110,255,.3)"); q.addColorStop(1, "rgba(20,90,255,0)"); x.fillStyle = q; x.fillRect(0, 0, 32, 32); L.blue = c; }
     L.tint = PAL.map(([r, g2, b2]) => { const c = mk(32, 32), x = c.getContext("2d"), q = x.createRadialGradient(16, 16, 0, 16, 16, 16);
       q.addColorStop(0, "rgba(255,255,255,1)"); q.addColorStop(.18, `rgba(${r},${g2},${b2},.95)`); q.addColorStop(.5, `rgba(${r},${g2},${b2},.28)`); q.addColorStop(1, `rgba(${r},${g2},${b2},0)`);
       x.fillStyle = q; x.fillRect(0, 0, 32, 32); return c; });
@@ -449,8 +453,9 @@
     ctx.drawImage(L.sky, -px * 4, -py * 2, W, H);
     ctx.globalCompositeOperation = "lighter";
     if (flash > .02) { ctx.globalAlpha = Math.min(1, flash * .9); ctx.drawImage(L.rim, -px * 4, -py * 2, W, H); ctx.globalAlpha = 1; }
-    for (const b3 of L.blights) { const a = b3.trail ? .35 + .15 * Math.sin(t * 1.3 + b3.p) : b3.low ? .55 : .6 + .4 * Math.sin(t * 2.2 + b3.p); const z = b3.trail ? 4 : 6;
-      ctx.globalAlpha = a; ctx.drawImage(L.tint[b3.trail ? 4 : b3.low ? 1 : 5], b3.x - z / 2 - px * 4, b3.y - z / 2 - py * 2, z, z); }
+    for (const b3 of L.blights) { const z = b3.trail ? 4 : b3.low ? 7 : 8;
+      const a = b3.trail ? .35 + .15 * Math.sin(t * 1.3 + b3.p) : b3.low ? .75 + .2 * Math.sin(t * 1.1 + b3.p) : .7 + .3 * Math.sin(t * 2.2 + b3.p);
+      ctx.globalAlpha = a; ctx.drawImage(b3.trail ? L.tint[4] : L.blue, b3.x - z / 2 - px * 4, b3.y - z / 2 - py * 2, z, z); }
     ctx.globalAlpha = 1;
     for (const w of L.wins) { const a = .5 + .5 * Math.sin(t * w.f + w.p); ctx.fillStyle = w.red ? `rgba(255,60,60,${a > .7 ? .95 : .15})` : w.neon ? `rgba(255,70,110,${.55 + a * .4})` : w.cafe ? `rgba(255,224,160,${.45 + a * .35})` : `rgba(255,210,140,${a * .6})`; ctx.fillRect(w.x - px * 4, w.y - py * 2, w.w, w.h); }
     ctx.globalCompositeOperation = "source-over";
@@ -461,10 +466,27 @@
     const depth = Math.min(H - yH, yH), band = 3, rs = .5, rc2 = L.refl.getContext("2d");
     rc2.globalCompositeOperation = "copy"; rc2.drawImage(cv, 0, (yH - depth) * D, W * D, depth * D, 0, 0, L.refl.width, L.refl.height);
     for (let y = 0; y < depth; y += band) { const src = depth - y - band; if (src < 0) break;
-      const fall = 1 - y / depth, off = reduce ? 0 : Math.sin(t * 1.7 + y * .13) * (1 + y * .05) + Math.sin(t * .9 + y * .041) * 1.5;
+      const fall = 1 - y / depth, off = reduce ? 0 : Math.sin(t * 2.2 - y * .16) * (1.5 + y * .09) + Math.sin(t * 1.1 + y * .05) * 2.5;
       ctx.globalAlpha = .42 * fall * fall + .05; ctx.drawImage(L.refl, 0, src * rs, W * rs, band * rs, off, yH + y, W, band); }
     ctx.globalAlpha = 1;
     ctx.drawImage(L.water, 0, 0, W, H);
+    ctx.globalCompositeOperation = "lighter";
+    const bb0 = L.bridge;
+    if (bb0) { ctx.save(); ctx.beginPath(); ctx.rect(0, yH, W, H - yH); ctx.clip(); ctx.globalAlpha = .32 + .06 * Math.sin(t * .8);   // a soft oval of blue light on the water
+      ctx.drawImage(L.blue, bb0[0] - 60, yH - (H - yH) * .55, bb0[1] - bb0[0] + 120, (H - yH) * 1.5); ctx.restore(); ctx.globalAlpha = 1; }
+    for (const r of L.ripples) {
+      if (!reduce) { r.x += r.sp * dt; if (r.x > W + r.len) r.x = -r.len - Math.random() * 40; }
+      const sw = .55 + .45 * Math.sin(t * (1.4 + r.k) + r.p), a = r.a * sw * (1 + flash * 1.5), yy = r.y + Math.sin(t * 1.8 + r.x * .02 + r.p) * (.6 + r.k * 1.6);
+      ctx.fillStyle = r.blue ? `rgba(110,170,255,${a})` : `rgba(255,226,180,${a * .8})`; ctx.fillRect(r.x, yy, r.len, 1 + r.k * 1.2);
+      ctx.fillStyle = `rgba(60,110,220,${a * .35})`; ctx.fillRect(r.x + r.len * .15, yy + 2 + r.k * 2, r.len * .7, 1);
+      if (sw > .93) { ctx.globalAlpha = (sw - .93) * 12 * r.a * 2; ctx.drawImage(L.glow, r.x + r.len * .5 - 3, yy - 3, 6, 6); ctx.globalAlpha = 1; }
+    }
+    // each arch light drops a broken, wavering blue streak down the water
+    for (let i = 0; i < L.blights.length; i += 2) { const b3 = L.blights[i]; if (b3.trail) continue;
+      for (let d = 0; d < 9; d++) { const yy = yH + 3 + d * (H - yH) * .075; if (yy > H) break;
+        const off = reduce ? 0 : Math.sin(t * 3.2 + d * .9 + b3.p) * (1 + d * .55);
+        ctx.globalAlpha = (b3.low ? .22 : .32) * (1 - d / 9) * (.6 + .4 * Math.sin(t * 5 + d + b3.p)); ctx.drawImage(L.blue, b3.x + off - 3 - px * 4, yy, 6, 4 + d * .6); } }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
 
     // champagne bubbles rising
     for (const bl of bubbles) {
