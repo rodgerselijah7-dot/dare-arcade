@@ -310,7 +310,8 @@ Every push to `main` redeploys automatically.
 - Built on the Thanksgiving enter page (`html.thanksgiving.xmas`); the scene is `christmas.js`. Preview with `/?season=christmas` (add `&xday=24` for a given day).
 
 **New Year's (Dec 26 – Jan 2).** Fireworks over a midnight skyline mirrored in the river, champagne bubbles and gold/silver confetti; Enter pops a cork and fires a volley. The chip counts down the days to the new year, ticks live to midnight on New Year's Eve (visitor's clock), then reads HAPPY NEW YEAR on Jan 1–2 (a heavier finale show).
-- Built on the Thanksgiving enter page (`html.thanksgiving.ny`, plus `ny-day` on Jan 1–2); the scene is `newyear.js`. Preview with `/?season=newyear` (add `&nyday=31` or `&nyday=1`).
+- Built on the Thanksgiving enter page (`html.thanksgiving.ny`, plus `ny-day` on Jan 1–2); the scene is `newyear.js`. Preview with `/?season=newyear` (add `&nyday=31` or `&nyday=1`; `&nyday=31&nyclock=1` shows the Eve clock 2h out).
+- The show: an opening volley, the year spelled out in gold sparks every ~20s, crossettes, rings, willows, burst glow and drifting smoke, towers rim-lit by each flash, a lit tied-arch bridge, a shimmering river reflection, and shooting stars. In the last 24 hours of the year a big gold HH:MM:SS clock sits under the title.
 
 ## Sharing, challenges and take-your-turn matches
 
