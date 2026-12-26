@@ -1,5 +1,5 @@
 /* DARE Arcade — New Year's enter page.
-   Midnight over the city: fireworks bloom over the skyline and mirror in the river, champagne bubbles rise,
+   Midnight over downtown Fort Worth from the Trinity: fireworks bloom over the skyline and mirror in the river, champagne bubbles rise,
    gold and silver confetti drifts down, and the sky glitters. On New Year's Day (html.ny-day) the show is a full finale.
    Hooks: window.DARETG.burst(el) for the Enter tap (same as the other seasonal scenes), sound on #hwSound. */
 (function () {
@@ -46,47 +46,147 @@
     L.stars = [];
     for (let i = 0, n = wide ? 26 : 14; i < n; i++) L.stars.push({ x: rnd() * W, y: rnd() * yH * .55, p: rnd() * 6.3, f: .6 + rnd() * 1.6, s: .8 + rnd() * 1.2 });
 
-    // skyline: two depths of towers, a few landmark spires, lit windows
+    // skyline: downtown Fort Worth from the Trinity. The courthouse on its bluff, the real towers at their real
+    // heights (Burnett Plaza tallest, Paul Rudolph's pinwheel City Center pair, 777 Main, The Tower, the Omni,
+    // Frost Tower), low filler between them, the West 7th arches in front, and a low Southside row on the edge.
     const sk = mk(W * D, H * D), s = sk.getContext("2d"); s.scale(D, D);
-    const rows = [{ h: .3, c: "#0d0b1c", win: .08, wa: .35 }, { h: .19, c: "#05040c", win: .16, wa: .8 }];
+    const FRONT = "#05040c", BACK = "#0d0b1c";
     L.wins = []; L.front = []; L.back = [];
-    rows.forEach((r, ri) => {
-      let x = -10;
-      while (x < W + 10) {
-        const bw = (wide ? 30 : 20) + rnd() * (wide ? 64 : 40);
-        let bh = yH * r.h * (.35 + rnd() * .75);
-        if (ri === 0 && rnd() < .08) bh *= 1.6;   // the odd tall tower
-        const top = yH - bh;
-        s.fillStyle = r.c; s.fillRect(x, top, bw, bh + 2);
-        if (rnd() < .25) { // stepped crown and antenna
-          s.fillRect(x + bw * .2, top - bh * .06, bw * .6, bh * .06);
-          s.fillRect(x + bw * .38, top - bh * .13, bw * .24, bh * .07);
-          if (rnd() < .6) { s.fillRect(x + bw * .49, top - bh * .3, 1.5, bh * .17); L.wins.push({ x: x + bw * .49 - 1, y: top - bh * .3 - 2, w: 3, h: 3, p: rnd() * 6.3, f: 1.5 + rnd(), red: true }); }
-        }
-        if (ri === 1) { s.fillStyle = "rgba(255,206,120,.28)"; s.fillRect(x, top, bw, 1); L.front.push([x, top, bw, bh]); }
-        else L.back.push([x, top, bw, bh]);
-        const cw = 2 + ri * 1.5, ch = 3 + ri * 1.5, gx = 5 + ri * 2, gy = 7 + ri * 2;
-        for (let wy = top + 6; wy < yH - 5; wy += gy) for (let wx = x + 4; wx < x + bw - cw - 2; wx += gx) {
-          if (rnd() > r.win) continue;
-          s.fillStyle = `rgba(255,${200 + rnd() * 40 | 0},${120 + rnd() * 70 | 0},${r.wa * (.45 + rnd() * .55)})`;
-          s.fillRect(wx, wy, cw, ch);
-          if (ri === 1 && rnd() < .05) L.wins.push({ x: wx, y: wy, w: cw, h: ch, p: rnd() * 6.3, f: .3 + rnd() * .8 });
-        }
-        x += bw + (rnd() < .3 ? rnd() * 8 : 0);
+    const u = yH * (wide ? .52 : .4) / 567, X = f => W * f, ww = (f, min) => Math.max(min, W * f);
+    const winGrid = (x0, x1, top, bot, o) => {
+      for (let wy = top + (o.pad || 5); wy < bot - 4; wy += o.gy) for (let wx = x0 + 3; wx < x1 - o.cw - 2; wx += o.gx) {
+        if (rnd() > o.p) continue;
+        const warm = o.cool ? `rgba(${190 + rnd() * 40 | 0},${215 + rnd() * 30 | 0},255,` : `rgba(255,${200 + rnd() * 40 | 0},${120 + rnd() * 70 | 0},`;
+        s.fillStyle = warm + (o.a * (.45 + rnd() * .55)) + ")"; s.fillRect(wx, wy, o.cw, o.ch);
+        if (o.blink && rnd() < .05) L.wins.push({ x: wx, y: wy, w: o.cw, h: o.ch, p: rnd() * 6.3, f: .3 + rnd() * .8 });
+      }
+    };
+    // draw one landmark: silhouette, a glass tint, windows clipped inside it, a faint lit edge, rim light, beacons
+    const tower = (path, bx, bw, top, o) => {
+      s.beginPath(); path(); s.fillStyle = FRONT; s.fill();
+      s.save(); s.clip();
+      if (o.glass) { const g = s.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, o.glass[0]); g.addColorStop(.55, o.glass[1]); g.addColorStop(1, o.glass[2] || o.glass[0]); s.fillStyle = g; s.fillRect(bx - 2, top - 2, bw + 4, yH - top + 4); }
+      if (o.bands) { s.fillStyle = o.bands; for (let y = top + 3; y < yH; y += o.bandGap || 6) s.fillRect(bx, y, bw, 1); }
+      winGrid(bx, bx + bw, top, yH, o.win);
+      s.restore();
+      s.lineWidth = 1; s.strokeStyle = o.edge || "rgba(255,215,150,.16)"; s.stroke();
+      L.front.push([bx, top, bw, yH - top]);
+      (o.beacons || []).forEach(([x, y]) => L.wins.push({ x: x - 1.5, y: y - 3, w: 3, h: 3, p: rnd() * 6.3, f: 1.4 + rnd(), red: true }));
+    };
+
+    // back filler: a low, dim city behind the landmarks
+    for (let x = -10; x < W + 10;) { const bw = (wide ? 26 : 18) + rnd() * (wide ? 50 : 30), bh = yH * (.05 + rnd() * (wide ? .17 : .13)), top = yH - bh;
+      s.fillStyle = BACK; s.fillRect(x, top, bw, bh + 2); L.back.push([x, top, bw, bh]);
+      for (let wy = top + 5; wy < yH - 4; wy += 7) for (let wx = x + 3; wx < x + bw - 4; wx += 5) if (rnd() < .07) { s.fillStyle = `rgba(255,214,150,${.18 + rnd() * .2})`; s.fillRect(wx, wy, 2, 3); }
+      x += bw + rnd() * 6; }
+
+    // the towers (heights in feet, to scale)
+    const T = wide ? [
+      { k: "frost", f: .375, w: .036, ft: 368 }, { k: "omni", f: .435, w: .05, ft: 447 }, { k: "burnett", f: .51, w: .052, ft: 567 },
+      { k: "main777", f: .58, w: .045, ft: 525 }, { k: "cc", f: .65, w: .05, ft: 547 }, { k: "cc", f: .71, w: .045, ft: 477 }, { k: "tower", f: .77, w: .044, ft: 488 }
+    ] : [
+      { k: "burnett", f: .53, w: .12, ft: 567 }, { k: "main777", f: .67, w: .1, ft: 525 }, { k: "cc", f: .8, w: .11, ft: 547 }, { k: "cc", f: .925, w: .1, ft: 477 }
+    ];
+    // low front filler between the towers so the base reads as a dense downtown
+    for (let x = X(wide ? .33 : .42); x < X(wide ? .83 : 1.02);) { const bw = (wide ? 22 : 16) + rnd() * (wide ? 40 : 26), bh = yH * (.03 + rnd() * .06), top = yH - bh;
+      s.fillStyle = FRONT; s.fillRect(x, top, bw, bh + 2);
+      for (let wy = top + 4; wy < yH - 3; wy += 6) for (let wx = x + 3; wx < x + bw - 4; wx += 5) if (rnd() < .2) { s.fillStyle = `rgba(255,${205 + rnd() * 30 | 0},140,${.35 + rnd() * .4})`; s.fillRect(wx, wy, 2, 3); }
+      x += bw; }
+    T.forEach(t => {
+      const bw = ww(t.w, wide ? 30 : 30), h = t.ft * u, x = X(t.f) - bw / 2, top = yH - h;
+      if (t.k === "burnett") {   // the tallest: a dark glass slab with clipped corners and a recessed spine
+        const c = bw * .2;
+        tower(() => { s.moveTo(x, yH); s.lineTo(x, top + c); s.lineTo(x + c, top); s.lineTo(x + bw - c, top); s.lineTo(x + bw, top + c); s.lineTo(x + bw, yH); s.closePath(); }, x, bw, top,
+          { glass: ["rgba(70,80,120,.28)", "rgba(16,18,40,.1)", "rgba(90,100,150,.3)"], bands: "rgba(150,170,230,.07)", bandGap: 5,
+            win: { gx: 4, gy: 5, cw: 2, ch: 2, p: .1, a: .7, cool: true, blink: true }, beacons: [[x + c, top], [x + bw - c, top]] });
+        s.fillStyle = "rgba(0,0,6,.55)"; s.fillRect(x + bw * .47, top + c, Math.max(1.5, bw * .06), h - c);
+      } else if (t.k === "cc") {   // City Center: Rudolph's pinwheel, staggered glass slabs stepping down
+        const sl = [[0, .42, 1], [.28, .44, .9], [.58, .42, .8]];
+        sl.forEach(([o, w2, hh], i) => { const sx = x + bw * o, sw = bw * w2, st = yH - h * hh;
+          tower(() => { s.moveTo(sx, yH); s.lineTo(sx, st); s.lineTo(sx + sw * .6, st); s.lineTo(sx + sw * .6, st + h * .025); s.lineTo(sx + sw, st + h * .025); s.lineTo(sx + sw, yH); s.closePath(); }, sx, sw, st,
+            { glass: ["rgba(40,110,96,.32)", "rgba(10,40,36,.12)", "rgba(60,130,110,.26)"], bands: "rgba(140,230,200,.08)", bandGap: 4, edge: "rgba(160,240,210,.14)",
+              win: { gx: 4, gy: 4, cw: 2, ch: 2, p: .08, a: .6, cool: true, blink: i === 1 }, beacons: i === 0 ? [[sx + sw * .3, st]] : [] }); });
+      } else if (t.k === "main777") {   // 777 Main: glass tower with a sloped crown
+        const sl = bw * .7;
+        tower(() => { s.moveTo(x, yH); s.lineTo(x, top + sl); s.lineTo(x + bw, top); s.lineTo(x + bw, yH); s.closePath(); }, x, bw, top,
+          { glass: ["rgba(60,90,140,.3)", "rgba(14,20,44,.1)", "rgba(80,120,180,.3)"], bands: "rgba(160,190,240,.07)", bandGap: 5,
+            win: { gx: 4, gy: 5, cw: 2, ch: 2, p: .12, a: .7, cool: true, blink: true }, beacons: [[x + bw - 2, top]] });
+        s.strokeStyle = "rgba(200,225,255,.45)"; s.lineWidth = 1.2; s.beginPath(); s.moveTo(x, top + sl); s.lineTo(x + bw, top); s.stroke();
+      } else if (t.k === "tower") {   // The Tower: a plain residential box, lots of warm windows
+        tower(() => { s.rect(x, top, bw, h + 2); }, x, bw, top, { win: { gx: 5, gy: 6, cw: 2.5, ch: 3, p: .32, a: .85, blink: true }, beacons: [[x + bw / 2, top]] });
+        s.fillStyle = FRONT; s.fillRect(x + bw * .15, top - h * .03, bw * .7, h * .03);
+      } else if (t.k === "omni") {   // the Omni: a hotel tower with a curved face
+        tower(() => { s.moveTo(x, yH); s.lineTo(x, top); s.lineTo(x + bw * .55, top); s.quadraticCurveTo(x + bw * 1.04, top + h * .06, x + bw, top + h * .3); s.lineTo(x + bw, yH); s.closePath(); }, x, bw, top,
+          { win: { gx: 5, gy: 6, cw: 2.5, ch: 3, p: .3, a: .85, blink: true } });
+      } else if (t.k === "frost") {   // Frost Tower: modern glass with an angled crown
+        tower(() => { s.moveTo(x, yH); s.lineTo(x, top + bw * .28); s.lineTo(x + bw * .72, top); s.lineTo(x + bw, top + bw * .12); s.lineTo(x + bw, yH); s.closePath(); }, x, bw, top,
+          { glass: ["rgba(70,110,170,.32)", "rgba(16,26,52,.1)", "rgba(100,140,200,.3)"], bands: "rgba(170,200,250,.08)", bandGap: 4,
+            win: { gx: 4, gy: 5, cw: 2, ch: 2, p: .1, a: .6, cool: true } });
       }
     });
-    // a tied-arch bridge across the river (the West 7th kind): dark deck, arches above it, strung with lights
-    L.blights = [];
-    const deck = yH - 2, aw = wide ? 230 : 150, ah = aw * .2;
-    s.fillStyle = "#020107"; s.fillRect(0, deck - 3, W, 5);
-    s.strokeStyle = "#020107"; s.lineWidth = wide ? 3 : 2.2;
-    for (let ax = -((W / 2) % aw) - aw / 2 + (W / 2 % aw ? 0 : 0); ax < W + aw; ax += aw) {
-      s.beginPath(); s.moveTo(ax, deck - 2); s.quadraticCurveTo(ax + aw / 2, deck - ah * 2, ax + aw, deck - 2); s.stroke();
-      s.lineWidth = 1; for (let k = 1; k < 8; k++) { const u = k / 8, hx = ax + aw * u, hy = deck - 2 - ah * 4 * u * (1 - u); s.beginPath(); s.moveTo(hx, hy); s.lineTo(hx, deck - 2); s.stroke(); }
-      s.lineWidth = wide ? 3 : 2.2;
-      for (let k = 0; k <= 14; k++) { const u = k / 14; L.blights.push({ x: ax + aw * u, y: deck - 2 - ah * 4 * u * (1 - u) - 1, p: k * .7 + ax * .01 }); }
+
+    // the Tarrant County Courthouse on its bluff above the river: pink granite, floodlit, with its clock tower
+    {
+      const cu = u * (wide ? 1.75 : 1.7), cx = X(wide ? .18 : .2), cw = Math.min(W * (wide ? .17 : .36), 300), bx = cx - cw / 2;
+      const bluffH = yH * (wide ? .045 : .04), base = yH - bluffH, bodyH = 62 * cu, top = base - bodyH;
+      // floodlight glow
+      const fl = s.createRadialGradient(cx, base - bodyH * .6, 4, cx, base - bodyH * .6, cw * .9);
+      fl.addColorStop(0, "rgba(255,150,140,.2)"); fl.addColorStop(1, "rgba(255,150,140,0)"); s.save(); s.beginPath(); s.rect(0, 0, W, yH); s.clip(); s.fillStyle = fl; s.beginPath(); s.arc(cx, base - bodyH * .6, cw * .9, 0, 6.3); s.fill(); s.restore();
+      // the bluff, with trees along its edge
+      s.fillStyle = "#030208"; s.beginPath(); s.moveTo(bx - cw * .5, yH + 1); s.quadraticCurveTo(bx - cw * .2, base, bx + cw * .05, base); s.lineTo(bx + cw * .95, base);
+      s.quadraticCurveTo(bx + cw * 1.2, base, bx + cw * 1.55, yH + 1); s.closePath(); s.fill();
+      for (let tx = bx - cw * .35; tx < bx + cw * 1.4; tx += 7 + rnd() * 6) { const ty = tx < bx + cw * .05 ? base + (yH - base) * Math.pow((bx + cw * .05 - tx) / (cw * .4), 1.6) : tx > bx + cw * .95 ? base + (yH - base) * Math.pow((tx - bx - cw * .95) / (cw * .6), 1.6) : base;
+        s.beginPath(); s.arc(tx, Math.min(yH, ty) - 2, 4 + rnd() * 4, 0, 6.3); s.fill(); }
+      const granite = s.createLinearGradient(0, top - 40 * cu, 0, base); granite.addColorStop(0, "#8a4e58"); granite.addColorStop(.6, "#5a2e3a"); granite.addColorStop(1, "#2a1420");
+      s.fillStyle = granite;
+      // main block, end pavilions with pediments, centre pavilion
+      s.fillRect(bx, top, cw, bodyH);
+      const pav = (px, pw, extra) => { s.fillRect(px, top - extra, pw, bodyH + extra); s.beginPath(); s.moveTo(px - 1, top - extra); s.lineTo(px + pw / 2, top - extra - pw * .22); s.lineTo(px + pw + 1, top - extra); s.closePath(); s.fill(); };
+      pav(bx, cw * .13, 8 * cu); pav(bx + cw * .87, cw * .13, 8 * cu); pav(cx - cw * .11, cw * .22, 12 * cu);
+      // arched windows, lit warm
+      for (let r = 0; r < 3; r++) for (let wx = bx + cw * .03; wx < bx + cw * .97; wx += cw / 26) { s.fillStyle = `rgba(255,${210 + rnd() * 30 | 0},150,${.5 + rnd() * .4})`;
+        const wy = top + bodyH * (.18 + r * .28), wh = bodyH * .14, wwid = cw / 26 * .42; s.fillRect(wx, wy + wwid / 2, wwid, wh - wwid / 2); s.beginPath(); s.arc(wx + wwid / 2, wy + wwid / 2, wwid / 2, Math.PI, 0); s.fill(); }
+      // the clock tower: drum, clock faces, copper dome, lantern
+      const tw = cw * .12, tTop = base - 194 * cu, dH = (194 - 62) * cu;
+      s.fillStyle = granite; s.fillRect(cx - tw / 2, top - 12 * cu - dH * .4, tw, dH * .4 + 2);
+      const dome = s.createLinearGradient(cx - tw, 0, cx + tw, 0); dome.addColorStop(0, "#4a3a28"); dome.addColorStop(.45, "#c8a060"); dome.addColorStop(1, "#3a2a1a");
+      const dTop = top - 12 * cu - dH * .4;
+      s.fillStyle = granite; s.fillRect(cx - tw * .62, dTop - tw * .9, tw * 1.24, tw * .9);    // clock stage
+      s.fillStyle = dome; s.beginPath(); s.moveTo(cx - tw * .7, dTop - tw * .9); s.quadraticCurveTo(cx - tw * .7, dTop - tw * 2.1, cx, tTop + tw * .55);
+      s.quadraticCurveTo(cx + tw * .7, dTop - tw * 2.1, cx + tw * .7, dTop - tw * .9); s.closePath(); s.fill();
+      s.fillRect(cx - tw * .12, tTop + tw * .1, tw * .24, tw * .5); s.beginPath(); s.moveTo(cx - tw * .16, tTop + tw * .12); s.lineTo(cx, tTop - tw * .1); s.lineTo(cx + tw * .16, tTop + tw * .12); s.fill();
+      // the clock face, glowing
+      const cy2 = dTop - tw * .45, cr = tw * .32, cg = s.createRadialGradient(cx, cy2, 0, cx, cy2, cr * 2.4);
+      cg.addColorStop(0, "rgba(255,240,205,.95)"); cg.addColorStop(.42, "rgba(255,226,170,.9)"); cg.addColorStop(.45, "rgba(255,200,130,.35)"); cg.addColorStop(1, "rgba(255,200,130,0)");
+      s.fillStyle = cg; s.beginPath(); s.arc(cx, cy2, cr * 2.4, 0, 6.3); s.fill();
+      s.strokeStyle = "rgba(60,30,20,.85)"; s.lineWidth = Math.max(1, cr * .14); s.beginPath(); s.moveTo(cx, cy2); s.lineTo(cx, cy2 - cr * .75); s.moveTo(cx, cy2); s.lineTo(cx + cr * .5, cy2 + cr * .1); s.stroke();
+      s.fillStyle = "rgba(255,210,180,.35)"; s.fillRect(bx, top, cw, 1);
+      L.front.push([bx, top, cw, bodyH * .6], [cx - tw / 2, dTop - tw * .9, tw, dH * .4]);
+      L.court = { x: cx, y: tTop };
     }
-    for (let x = 6; x < W; x += wide ? 18 : 14) L.blights.push({ x, y: deck - 3, p: x * .05, low: true });
+
+    // a low Historic Southside row on the right edge: brick storefronts, a neon strip, café lights
+    if (wide) {
+      let x = X(.85);
+      while (x < W + 10) { const bw = 26 + rnd() * 34, bh = 14 + rnd() * 22, top = yH - bh;
+        s.fillStyle = FRONT; s.fillRect(x, top, bw, bh + 2); s.fillRect(x - 1, top - 2, bw + 2, 2);
+        for (let wx = x + 4; wx < x + bw - 6; wx += 9) { s.fillStyle = `rgba(255,${190 + rnd() * 40 | 0},120,${.5 + rnd() * .4})`; s.fillRect(wx, top + bh * .45, 5, bh * .3); }
+        if (rnd() < .45) L.wins.push({ x: x + bw * .2, y: top + 4, w: bw * .6, h: 2, p: rnd() * 6.3, f: .5 + rnd(), neon: true });
+        x += bw + 2; }
+      for (let x2 = X(.85); x2 < W; x2 += 9) L.wins.push({ x: x2, y: yH - 30 + Math.sin(x2 * .09) * 3, w: 2, h: 2, p: x2, f: .6, cafe: true });
+    }
+
+    // the West 7th tied arches, in front of downtown, strung with lights; trail lights along the riverbank
+    L.blights = [];
+    const deck = yH - 2, b0 = X(wide ? .33 : .42), b1 = X(wide ? .84 : 1.03), nA = Math.max(2, Math.round((b1 - b0) / (wide ? 190 : 110))), aw = (b1 - b0) / nA, ah = aw * .22;
+    s.fillStyle = "#020107"; s.fillRect(b0, deck - 3, b1 - b0, 5);
+    s.strokeStyle = "#020107";
+    for (let i = 0; i < nA; i++) { const ax = b0 + i * aw;
+      s.lineWidth = wide ? 3 : 2.2; s.beginPath(); s.moveTo(ax, deck - 2); s.quadraticCurveTo(ax + aw / 2, deck - ah * 2, ax + aw, deck - 2); s.stroke();
+      s.lineWidth = 1; for (let k = 1; k < 8; k++) { const q = k / 8, hx = ax + aw * q, hy = deck - 2 - ah * 4 * q * (1 - q); s.beginPath(); s.moveTo(hx, hy); s.lineTo(hx, deck - 2); s.stroke(); }
+      for (let k = 0; k <= 14; k++) { const q = k / 14; L.blights.push({ x: ax + aw * q, y: deck - 2 - ah * 4 * q * (1 - q) - 1, p: k * .7 + i }); } }
+    for (let x = b0 + 4; x < b1; x += wide ? 16 : 12) L.blights.push({ x, y: deck - 3, p: x * .05, low: true });
+    for (let x = 4; x < W; x += wide ? 22 : 16) if (x < b0 - 6 || x > b1 + 6) L.blights.push({ x, y: yH - 1, p: x * .07, trail: true });
     L.sky = sk;
 
     // rim light: the faces of the towers that catch each burst's flash
@@ -155,7 +255,9 @@
     const tx = x == null ? W * (.08 + Math.random() * .84) : x;
     const ty = targetY == null ? L.yH * (.12 + Math.random() * .38) : targetY;
     const T = .9 + Math.random() * .5;
-    rockets.push({ x: tx + (Math.random() - .5) * 40, y: L.yH + 4, tx, ty, t: 0, T, c: Math.floor(Math.random() * PAL.length), kind: kind || pickKind(), trail: [] });
+    const x0 = tx + (Math.random() - .5) * 40;
+    rockets.push({ x: x0, y: L.yH + 4, tx, ty, t: 0, T, c: Math.floor(Math.random() * PAL.length), kind: kind || pickKind(), trail: [] });
+    blooms.push({ x: x0, y: L.yH + 2, c: 5, life: 0, max: .45, r: L.wide ? 34 : 24 });   // the launch flare off the riverbank
   }
   function pickKind() { const r = Math.random(); return r < .3 ? "peony" : r < .48 ? "willow" : r < .62 ? "ring" : r < .74 ? "crackle" : r < .87 ? "crossette" : "palm"; }
   let blooms = [], smoke = [], shooting = null, nextShoot = 6, nextYear = 7;
@@ -309,9 +411,10 @@
     ctx.drawImage(L.sky, -px * 4, -py * 2, W, H);
     ctx.globalCompositeOperation = "lighter";
     if (flash > .02) { ctx.globalAlpha = Math.min(1, flash * .9); ctx.drawImage(L.rim, -px * 4, -py * 2, W, H); ctx.globalAlpha = 1; }
-    for (const b3 of L.blights) { const a = b3.low ? .55 : .6 + .4 * Math.sin(t * 2.2 + b3.p); ctx.globalAlpha = a; ctx.drawImage(L.tint[b3.low ? 1 : 5], b3.x - 3 - px * 4, b3.y - 3 - py * 2, 6, 6); }
+    for (const b3 of L.blights) { const a = b3.trail ? .35 + .15 * Math.sin(t * 1.3 + b3.p) : b3.low ? .55 : .6 + .4 * Math.sin(t * 2.2 + b3.p); const z = b3.trail ? 4 : 6;
+      ctx.globalAlpha = a; ctx.drawImage(L.tint[b3.trail ? 4 : b3.low ? 1 : 5], b3.x - z / 2 - px * 4, b3.y - z / 2 - py * 2, z, z); }
     ctx.globalAlpha = 1;
-    for (const w of L.wins) { const a = .5 + .5 * Math.sin(t * w.f + w.p); ctx.fillStyle = w.red ? `rgba(255,60,60,${a > .7 ? .95 : .15})` : `rgba(255,210,140,${a * .6})`; ctx.fillRect(w.x - px * 4, w.y - py * 2, w.w, w.h); }
+    for (const w of L.wins) { const a = .5 + .5 * Math.sin(t * w.f + w.p); ctx.fillStyle = w.red ? `rgba(255,60,60,${a > .7 ? .95 : .15})` : w.neon ? `rgba(255,70,110,${.55 + a * .4})` : w.cafe ? `rgba(255,224,160,${.45 + a * .35})` : `rgba(255,210,140,${a * .6})`; ctx.fillRect(w.x - px * 4, w.y - py * 2, w.w, w.h); }
     ctx.globalCompositeOperation = "source-over";
 
     // the river mirrors the sky (fireworks included), then darkens with depth
