@@ -1101,7 +1101,7 @@ html.standalone .fs-link,html.standalone .tip{display:none}
     const NY=html.classList.contains('ny');
     if(NY){const yrN=+html.dataset.nyYear||2027,mo=+html.dataset.nyMo,dd=+html.dataset.nyDay,set=(sel,t)=>{const e=document.querySelector(sel);if(e)e.textContent=t};
       set('.tg-ed',"NEW YEAR'S EDITION");
-      set('.g-sub .tg-only',html.classList.contains('ny-day')?'Every game is free to start. New year, new high score.':'Every game is free to start. Ring it in with a high score.');
+      set('.g-sub .tg-only',html.classList.contains('ny-day')?'Every game is free to start. New year, new high score.':'Every game is free to start. Bring it in with a high score.');
       set('.g-hint .tg-only',html.classList.contains('ny-day')?'HAPPY NEW YEAR':'THE COUNTDOWN IS ON');
       const pad=n=>String(n).padStart(2,'0');
       if(c){if(mo===1)c.textContent='HAPPY NEW YEAR '+yrN;
