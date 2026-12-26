@@ -25,7 +25,7 @@
     D = Math.min(QMAX, window.devicePixelRatio || 1);
     cv.width = Math.round(W * D); cv.height = Math.round(H * D);
     sd = 2027;
-    const wide = W > 700, yH = Math.round(H * (wide ? (H > W * 1.15 ? .82 : .76) : .79));
+    const wide = W > 700, yH = Math.round(H * (H > W * 1.15 ? .9 : .88));
     L = { yH, wide };
 
     // sky: deep midnight blue easing to violet at the horizon, with stars
@@ -52,7 +52,7 @@
     const sk = mk(W * D, H * D), s = sk.getContext("2d"); s.scale(D, D);
     const FRONT = "#05040c", BACK = "#0d0b1c";
     L.wins = []; L.front = []; L.back = [];
-    const portrait = H > W * 1.15, u = Math.min(yH * (wide ? .52 : .4), portrait ? W * .42 : 1e9) / 567, X = f => W * f, ww = (f, min) => Math.max(min, W * f);
+    const portrait = H > W * 1.15, u = Math.min(yH - H * (portrait ? .42 : .3), wide ? (portrait ? W * .6 : 1e9) : W * 1.1) / 567, WS = wide ? 1.45 : 1.5, X = f => W * f, ww = (f, min) => Math.max(min, W * f);
     const winGrid = (x0, x1, top, bot, o) => {
       for (let wy = top + (o.pad || 5); wy < bot - 4; wy += o.gy) for (let wx = x0 + 3; wx < x1 - o.cw - 2; wx += o.gx) {
         if (rnd() > o.p) continue;
@@ -74,8 +74,14 @@
       (o.beacons || []).forEach(([x, y]) => L.wins.push({ x: x - 1.5, y: y - 3, w: 3, h: 3, p: rnd() * 6.3, f: 1.4 + rnd(), red: true }));
     };
 
+    const podium = (px, pw, ph, col) => {
+      const g = s.createLinearGradient(0, yH - ph, 0, yH); g.addColorStop(0, col); g.addColorStop(1, "#0a0806");
+      s.fillStyle = g; s.fillRect(px, yH - ph, pw, ph + 2); s.fillStyle = "rgba(255,225,180,.28)"; s.fillRect(px, yH - ph, pw, 1);
+      for (let ry = yH - ph + 4; ry < yH - 4; ry += 7) for (let wx = px + 3; wx < px + pw - 6; wx += 7) if (rnd() < .55) { s.fillStyle = `rgba(255,${206 + rnd() * 30 | 0},150,${.45 + rnd() * .4})`; s.fillRect(wx, ry, 4, 3); }
+      L.front.push([px, yH - ph, pw, ph]);
+    };
     // back filler: a low, dim city behind the landmarks
-    for (let x = -10; x < W + 10;) { const bw = (wide ? 26 : 18) + rnd() * (wide ? 50 : 30), bh = yH * (.05 + rnd() * (wide ? .17 : .13)), top = yH - bh;
+    for (let x = -10; x < W + 10;) { const bw = (wide ? 30 : 20) + rnd() * (wide ? 60 : 36), bh = (90 + rnd() * 230) * u, top = yH - bh;
       s.fillStyle = BACK; s.fillRect(x, top, bw, bh + 2); L.back.push([x, top, bw, bh]);
       for (let wy = top + 5; wy < yH - 4; wy += 7) for (let wx = x + 3; wx < x + bw - 4; wx += 5) if (rnd() < .07) { s.fillStyle = `rgba(255,214,150,${.18 + rnd() * .2})`; s.fillRect(wx, wy, 2, 3); }
       x += bw + rnd() * 6; }
@@ -90,12 +96,12 @@
       { k: "main777", f: .66, w: .1, ft: 525 }, { k: "cc", f: .38, w: .1, ft: 477, ears: 1 }, { k: "cc", f: .5, w: .11, ft: 547, ears: -1 }, { k: "burnett", f: .85, w: .13, ft: 567 }
     ];
     // low front filler between the towers so the base reads as a dense downtown
-    for (let x = X(wide ? .25 : .28); x < X(wide ? .9 : 1.02);) { const bw = (wide ? 22 : 16) + rnd() * (wide ? 40 : 26), bh = yH * (.03 + rnd() * .06), top = yH - bh;
+    for (let x = X(-.02); x < X(1.02);) { const bw = (wide ? 26 : 18) + rnd() * (wide ? 46 : 30), bh = (40 + rnd() * 110) * u, top = yH - bh;
       s.fillStyle = FRONT; s.fillRect(x, top, bw, bh + 2);
       for (let wy = top + 4; wy < yH - 3; wy += 6) for (let wx = x + 3; wx < x + bw - 4; wx += 5) if (rnd() < .2) { s.fillStyle = `rgba(255,${205 + rnd() * 30 | 0},140,${.35 + rnd() * .4})`; s.fillRect(wx, wy, 2, 3); }
       x += bw; }
     T.forEach(t => {
-      const bw = ww(t.w, 30), h = t.ft * u, x = X(t.f) - bw / 2, top = yH - h;
+      const bw = ww(t.w * WS, 30), h = t.ft * u, x = X(t.f) - bw / 2, top = yH - h;
       if (t.k === "burnett") {
         // Burnett Plaza, the tallest: a dark Brutalist slab; on its west face (the side this view looks at) a cluster
         // of exposed elevator shafts, each stopping at a different height
@@ -139,14 +145,13 @@
         s.fillStyle = "rgba(0,0,0,.28)"; s.fillRect(x, top, sideW, h); s.fillRect(x + bw - sideW, top, sideW, h);
         s.fillStyle = "rgba(200,240,225,.12)"; for (let y = top + 6; y < yH - baseH; y += 6) s.fillRect(x, y, bw, 1);
         for (const cx2 of [x + sideW, x + bw / 2, x + bw - sideW]) s.fillRect(cx2, top, 1, h - baseH);
-        const lb = s.createLinearGradient(0, yH - baseH, 0, yH); lb.addColorStop(0, "#3a3226"); lb.addColorStop(1, "#1a1610");
-        s.fillStyle = lb; s.fillRect(x - bw * .18, yH - baseH, bw * 1.36, baseH + 2);
+        podium(x - bw * .18, bw * 1.36, baseH, "#2a241b");
       } else if (t.k === "omni") {
         // the Omni: blue-gray glass with an elegantly curved face, on a masonry base
         tower(() => { s.moveTo(x, yH); s.lineTo(x, top); s.lineTo(x + bw * .5, top); s.quadraticCurveTo(x + bw * 1.06, top + h * .08, x + bw, top + h * .42); s.lineTo(x + bw, yH); s.closePath(); }, x, bw, top,
           { glass: ["rgba(80,110,140,.36)", "rgba(20,30,46,.12)", "rgba(100,140,170,.34)"], bands: "rgba(170,210,240,.07)", bandGap: 5,
             win: { gx: 5, gy: 6, cw: 2.5, ch: 3, p: .26, a: .8, blink: true } });
-        const mb = Math.max(8, 4 * 13 * u); s.fillStyle = "#1e1812"; s.fillRect(x - bw * .2, yH - mb, bw * 1.4, mb + 2);
+        podium(x - bw * .2, bw * 1.4, Math.max(8, 4 * 13 * u), "#1c1915");
       } else if (t.k === "frost") {
         // Frost Tower: a quiet contemporary tower in bluish glass with metal panels and louvers
         tower(() => { s.rect(x, top, bw, h + 2); }, x, bw, top,
@@ -159,11 +164,11 @@
 
     // the Tarrant County Courthouse on its bluff above the river: pink granite, floodlit, with its clock tower
     {
-      const cx = X(wide && !portrait ? .16 : .14), cw = Math.min(W * (wide && !portrait ? .16 : .26), 300), cu = Math.min(u * (wide ? 1.75 : 1.7), cw / (194 * 1.25)), bx = cx - cw / 2;   // the real building is wider than its tower is tall
+      const cx = X(wide && !portrait ? .16 : .15), cw = Math.min(W * (wide && !portrait ? .22 : .3), 420), cu = Math.min(u * 1.6, cw / (194 * 1.25)), bx = cx - cw / 2;   // the real building is wider than its tower is tall
       const bluffH = yH * (wide ? .045 : .04), base = yH - bluffH, bodyH = 62 * cu, top = base - bodyH;
       // floodlight glow
-      const fl = s.createRadialGradient(cx, base - bodyH * .6, 4, cx, base - bodyH * .6, cw * .9);
-      fl.addColorStop(0, "rgba(255,150,140,.2)"); fl.addColorStop(1, "rgba(255,150,140,0)"); s.save(); s.beginPath(); s.rect(0, 0, W, yH); s.clip(); s.fillStyle = fl; s.beginPath(); s.arc(cx, base - bodyH * .6, cw * .9, 0, 6.3); s.fill(); s.restore();
+      const fl = b.createRadialGradient(cx, base - bodyH * .6, 4, cx, base - bodyH * .6, cw * .9);
+      fl.addColorStop(0, "rgba(255,150,140,.2)"); fl.addColorStop(1, "rgba(255,150,140,0)"); b.fillStyle = fl; b.beginPath(); b.arc(cx, base - bodyH * .6, cw * .9, 0, 6.3); b.fill();
       // the bluff, with trees along its edge
       s.fillStyle = "#030208"; s.beginPath(); s.moveTo(bx - cw * .5, yH + 1); s.quadraticCurveTo(bx - cw * .2, base, bx + cw * .05, base); s.lineTo(bx + cw * .95, base);
       s.quadraticCurveTo(bx + cw * 1.2, base, bx + cw * 1.55, yH + 1); s.closePath(); s.fill();
@@ -199,13 +204,13 @@
 
     // a low Historic Southside row on the right edge: brick storefronts, a neon strip, café lights
     if (wide) {
-      let x = X(.9);
-      while (x < W + 10) { const bw = 26 + rnd() * 34, bh = 14 + rnd() * 22, top = yH - bh;
+      let x = X(.915);
+      while (x < W + 10) { const bw = 26 + rnd() * 34, bh = (34 + rnd() * 40) * u, top = yH - bh;
         s.fillStyle = FRONT; s.fillRect(x, top, bw, bh + 2); s.fillRect(x - 1, top - 2, bw + 2, 2);
         for (let wx = x + 4; wx < x + bw - 6; wx += 9) { s.fillStyle = `rgba(255,${190 + rnd() * 40 | 0},120,${.5 + rnd() * .4})`; s.fillRect(wx, top + bh * .45, 5, bh * .3); }
         if (rnd() < .45) L.wins.push({ x: x + bw * .2, y: top + 4, w: bw * .6, h: 2, p: rnd() * 6.3, f: .5 + rnd(), neon: true });
         x += bw + 2; }
-      for (let x2 = X(.9); x2 < W; x2 += 9) L.wins.push({ x: x2, y: yH - 30 + Math.sin(x2 * .09) * 3, w: 2, h: 2, p: x2, f: .6, cafe: true });
+      for (let x2 = X(.915); x2 < W; x2 += 9) L.wins.push({ x: x2, y: yH - 70 * u + Math.sin(x2 * .09) * 3, w: 2, h: 2, p: x2, f: .6, cafe: true });
     }
 
     // the West 7th tied arches, in front of downtown, strung with lights; trail lights along the riverbank
@@ -227,6 +232,7 @@
       g2.addColorStop(0, `rgba(255,236,210,${a})`); g2.addColorStop(1, "rgba(255,236,210,0)"); rc.fillStyle = g2; rc.fillRect(x, top, bw, bh * .7);
       rc.fillStyle = `rgba(255,246,230,${a * 1.6})`; rc.fillRect(x, top, bw, 1.2); });
     lit(L.back, .18); lit(L.front, .3);
+    rc.globalCompositeOperation = "destination-in"; rc.setTransform(1, 0, 0, 1, 0, 0); rc.drawImage(sk, 0, 0);
     L.rim = rim;
 
     // the river: dark water under the skyline (the live sky is mirrored into it each frame)
